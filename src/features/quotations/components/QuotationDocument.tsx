@@ -36,6 +36,8 @@ export interface DocLine {
   variant: string | null;
   /** What the line is for, as the vendor wrote it; null when none. */
   remark?: string | null;
+  /** The bundle section the line came from; null when none. */
+  section?: string | null;
   quantity: number;
   /** What `quantity` counts: pieces, running feet or square feet. Null is read as pieces. */
   rateType: "Qty" | "RFt" | "SqFt" | null;
@@ -709,6 +711,7 @@ export function QuotationDocument({ doc, theme }: { doc: QuotationDoc; theme: Do
                           <View style={{ flex: 1, paddingHorizontal: 6 }}>
                             <Text style={{ fontWeight: 600 }}>{l.name}</Text>
                             {l.variant ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>{l.variant}</Text> : null}
+                            {l.section ? <Text style={[s.gold, { fontSize: 7.5, marginTop: 1 }]}>{l.section}</Text> : null}
                             {l.remark ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>{l.remark}</Text> : null}
                           </View>
                           <View style={{ width: 52, alignItems: "center" }}>

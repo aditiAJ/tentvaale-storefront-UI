@@ -30,6 +30,8 @@ export interface QuotationLine {
   lineTotal: Money;
   /** Set when the line came from a bundle. */
   bundleName?: string;
+  /** The bundle section the line came from ("Entry Gate"). */
+  bundleSection?: string | null;
   /** What the quotation document groups and pictures the line by; absent on a quotation written before they were kept. */
   categoryName?: string | null;
   imageUrl?: string | null;

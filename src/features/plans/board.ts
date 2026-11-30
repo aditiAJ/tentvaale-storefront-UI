@@ -50,6 +50,10 @@ export interface BoardItem {
   dimensions?: { length: number };
   rentalStart?: string;
   rentalEnd?: string;
+  /** Set for items added from a bundle; the section only where the bundle used one. */
+  bundleGroupId?: string;
+  bundleName?: string;
+  bundleSection?: string;
 }
 
 export type BoardDecision = "Shared" | "Dedicated";
@@ -100,6 +104,9 @@ function boardItem(item: PlanItem): BoardItem {
     dimensions: perUnit ? undefined : { length: item.quantity },
     rentalStart: item.rentalStart,
     rentalEnd: item.rentalEnd,
+    bundleGroupId: item.bundleGroupId,
+    bundleName: item.bundleName,
+    bundleSection: item.bundleSection,
   };
 }
 

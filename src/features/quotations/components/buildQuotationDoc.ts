@@ -53,6 +53,7 @@ export async function buildQuotationDoc(
       name,
       variant,
       remark: line.remark ?? null,
+      section: line.bundleSection ?? null,
       quantity: line.quantity,
       rateType: line.rateType ? RATE_FROM_WIRE[line.rateType] : null,
       days: line.rentalDays,

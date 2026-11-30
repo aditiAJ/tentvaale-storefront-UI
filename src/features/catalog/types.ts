@@ -199,6 +199,10 @@ export interface BundleItem {
   dailyRate: Money;
   /** The only alternatives the customer may swap this item for. */
   swapOptions: BundleItemOption[];
+  /** Which line of the bundle this is: the same product may be listed more than once. */
+  itemId?: number;
+  /** The part of the event it is for ("Entry Gate"); absent for an item on its own. */
+  sectionName?: string | null;
 }
 
 /** A quantity with what it counts: "4 pcs", "120 sq ft", "30 rft". */

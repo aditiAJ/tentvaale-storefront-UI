@@ -235,6 +235,7 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
                     <div key={it.id} className="flex justify-between text-sm text-muted-foreground">
                       <span>
                         {product?.name} <span className="text-xs">× {lineQuantity(it)}</span>
+                        {it.bundleSection ? <span className="block text-xs text-primary">{it.bundleSection}</span> : null}
                       </span>
                       <span>{formatRupees(lineTotal(it))}</span>
                     </div>

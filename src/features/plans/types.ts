@@ -65,6 +65,8 @@ export interface PlanItem {
   bundleGroupId?: string;
   bundleName?: string;
   bundleDiscountPercent?: number;
+  /** The bundle section it came from ("Entry Gate"). */
+  bundleSection?: string;
 }
 
 /** A bundle on the plan, priced from its items as they are now. */
@@ -218,6 +220,8 @@ export interface BundleSwapInput {
   variantId?: number | null;
   toProductId: number;
   toVariantId?: number | null;
+  /** Which line of the bundle is swapped. */
+  itemId?: number;
 }
 
 export interface AddBundleInput {

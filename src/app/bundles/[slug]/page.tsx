@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/money";
 import { useMockStore } from "@/mock-data/store";
 import { useBundle, useBundles } from "@/features/catalog/hooks";
 import { quantityLabel, type BundleDetail } from "@/features/catalog/types";
+import { groupBySection } from "@/features/catalog/sections";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addBundle as apiAddBundle } from "@/features/plans/api";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
@@ -43,7 +44,7 @@ interface BundleLine {
 
 function BundleSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-6xl py-6 md:py-8 page-x">
+    <div className="mx-auto w-full max-w-7xl py-6 md:py-8 page-x">
       <Skeleton className="mb-6 h-4 w-56" />
       <Skeleton className="h-72 w-full rounded-2xl md:h-[420px]" />
       <div className="mt-7 flex flex-col gap-3">
@@ -142,8 +143,11 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
         : { ok: false, text: "Your plan has no event dates yet. Add them on the plan page so the right days are priced." };
   const chosenSwaps = bundle.items.flatMap((item, i) => {
     const option = swaps[i] === undefined ? undefined : item.swapOptions[swaps[i]!];
-    return option ? [{ productId: item.productId, variantId: item.variantId, toProductId: option.productId, toVariantId: option.variantId }] : [];
+    return option ? [{ productId: item.productId, variantId: item.variantId, toProductId: option.productId, toVariantId: option.variantId, itemId: item.itemId }] : [];
   });
+  // Each line keeps its place in the bundle (what a swap is chosen by) while it is shown under its section.
+  const groups = groupBySection(lines.map((line, i) => ({ line, i, sectionName: bundle.items[i].sectionName })));
+  const sectioned = groups.some((group) => group.name !== null);
 
   /**
    * Puts the bundle into the shopper's plan (their swaps included), then either shows them the plan
@@ -179,7 +183,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
   const guests = bundle.guestMin && bundle.guestMax ? `${bundle.guestMin}–${bundle.guestMax}` : bundle.guestMax ? `Up to ${bundle.guestMax}` : bundle.guestMin ? `${bundle.guestMin}+` : "Any";
 
   return (
-    <div className="mx-auto w-full max-w-6xl py-6 pb-40 md:py-8 md:pb-8 page-x">
+    <div className="mx-auto w-full max-w-7xl py-6 pb-40 md:py-8 md:pb-8 page-x">
       <BackButton fallback="/bundles" className="mb-3" />
       <nav className="mb-6 flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/" className="transition-colors hover:text-primary">
@@ -243,56 +247,78 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
         )}
       </Reveal>
 
-      <section className="mt-10 grid items-start gap-8 md:grid-cols-[1.5fr_1fr]">
-        <div className="flex flex-col gap-4">
-          <h2 className="font-serif text-2xl text-foreground">Included Items</h2>
+      <section className="mt-10 grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_19rem] lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-serif text-2xl text-foreground">Included Items</h2>
+            <p className="text-sm text-muted-foreground">Each item is priced individually in your quotation.</p>
+          </div>
           {lines.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing in this bundle is available right now.</p>
           ) : (
-            <Stagger gap={0.05} className="flex flex-col gap-3">
-              {lines.map((line, i) => (
-                <StaggerItem key={`${bundle.items[i].productId}-${bundle.items[i].variantId ?? 0}`} distance={12}>
-                  <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-e1 transition-colors duration-200 ease-out-quint hover:border-primary/40">
-                    <ProductThumb imageUrl={line.imageUrl ?? bundle.items[i].imageUrl} alt={line.name} className="size-16 shrink-0 rounded-lg" />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <h3 className="text-base font-medium text-foreground">
-                        <Link href={`/catalog/${line.slug}`} className="transition-colors hover:text-primary">
-                          {line.name}
-                        </Link>
-                      </h3>
-                      <p className="text-sm leading-6 text-muted-foreground">
-                        {quantityLabel(line.quantity, line.rateType)} × {formatMoney(line.dailyRate)} · priced individually in your quotation
-                      </p>
-                      {line.swappable && (
-                        <div className="pt-1.5">
-                          <Label className="sr-only">Choose variant for {bundle.items[i].name}</Label>
-                          <Select
-                            value={swaps[i] === undefined ? "__own" : String(swaps[i])}
-                            onValueChange={(v) => setSwaps((s) => ({ ...s, [i]: v === "__own" ? undefined : Number(v) }))}
-                          >
-                            <SelectTrigger className="h-8 w-full max-w-xs text-xs">
-                              <SelectValue>{line.swapped ? "Swapped" : "Choose variant…"}</SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__own">{bundle.items[i].name} (included)</SelectItem>
-                              {bundle.items[i].swapOptions.map((o, j) => (
-                                <SelectItem key={`${o.productId}-${o.variantId ?? 0}`} value={String(j)}>
-                                  {o.name} · {formatMoney(o.dailyRate)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-                    </div>
+            groups.map((group) => (
+              <div key={group.name ?? ""} className="flex flex-col gap-3">
+                {sectioned && (
+                  <div className="mt-2 flex items-baseline justify-between gap-3 border-b border-border pb-2">
+                    <h3 className="font-serif text-xl text-foreground">{group.name ?? "Other items"}</h3>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {group.items.length} item{group.items.length === 1 ? "" : "s"} ·{" "}
+                      {formatMoney({ ...bundle.fromPricePerEvent, amount: group.items.reduce((sum, { line }) => sum + line.dailyRate.amount * line.quantity, 0) })} a day
+                    </span>
                   </div>
-                </StaggerItem>
-              ))}
-            </Stagger>
+                )}
+                <Stagger gap={0.05} className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+                  {group.items.map(({ line, i }) => (
+                    <StaggerItem key={bundle.items[i].itemId ?? i} distance={12} className="h-full">
+                      <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-e1 transition-colors duration-200 ease-out-quint hover:border-primary/40">
+                        <Link href={`/catalog/${line.slug}`} className="block bg-muted/60" tabIndex={-1} aria-hidden>
+                          <ProductThumb imageUrl={line.imageUrl ?? bundle.items[i].imageUrl} alt={line.name} className="aspect-[4/3] w-full rounded-none bg-transparent" />
+                        </Link>
+                        <div className="flex flex-1 flex-col gap-1.5 px-3 pt-2.5 pb-3">
+                          <h3 className="line-clamp-2 text-sm leading-5 font-medium text-foreground">
+                            <Link href={`/catalog/${line.slug}`} className="transition-colors group-hover:text-primary" title={line.name}>
+                              {line.name}
+                            </Link>
+                          </h3>
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            {quantityLabel(line.quantity, line.rateType)} × {formatMoney(line.dailyRate)}
+                          </p>
+                          <p className="mt-auto leading-none tabular-nums">
+                            <span className="font-serif text-base text-primary">{formatMoney({ ...line.dailyRate, amount: line.dailyRate.amount * line.quantity })}</span>
+                            <span className="text-[11px] text-muted-foreground"> a day</span>
+                          </p>
+                          {line.swappable && (
+                            <div className="pt-1.5">
+                              <Label className="sr-only">Choose variant for {bundle.items[i].name}</Label>
+                              <Select
+                                value={swaps[i] === undefined ? "__own" : String(swaps[i])}
+                                onValueChange={(v) => setSwaps((s) => ({ ...s, [i]: v === "__own" ? undefined : Number(v) }))}
+                              >
+                                <SelectTrigger className="h-8 w-full text-xs">
+                                  <SelectValue>{line.swapped ? "Swapped" : "Choose variant…"}</SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__own">{bundle.items[i].name} (included)</SelectItem>
+                                  {bundle.items[i].swapOptions.map((o, j) => (
+                                    <SelectItem key={`${o.productId}-${o.variantId ?? 0}`} value={String(j)}>
+                                      {o.name} · {formatMoney(o.dailyRate)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    </StaggerItem>
+                  ))}
+                </Stagger>
+              </div>
+            ))
           )}
         </div>
 
-        <Card className="sticky top-24 hidden gap-6 border-border bg-card p-6 shadow-e2 md:flex md:flex-col">
+        <Card className="sticky top-24 hidden gap-6 border-border bg-card p-6 shadow-e2 has-data-[slot=card-footer]:pb-6 md:flex md:flex-col">
           <CardHeader className="gap-2 p-0">
             <CardTitle className="font-serif text-2xl text-foreground">Plan this bundle</CardTitle>
           </CardHeader>
@@ -327,7 +353,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
           <Stagger gap={0.06} className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
             {others.map((b) => (
               <StaggerItem key={b.id} className="flex w-44 shrink-0 flex-col md:w-auto">
-                <Card interactive className="group h-full gap-4 border-border bg-card p-4">
+                <Card interactive className="group h-full gap-4 border-border bg-card p-4 has-data-[slot=card-footer]:pb-4">
                   <div className="overflow-hidden rounded-xl bg-muted/60">
                     <ProductThumb
                       imageUrl={b.imageUrl}
