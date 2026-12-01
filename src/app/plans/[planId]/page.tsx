@@ -51,7 +51,8 @@ import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
 import { useRequireAccount } from "@/features/auth";
 import { ItemPicker, type PickedLine } from "@/features/plans/components/ItemPicker";
-import { PLAN_STATUS_LABEL, functionComplete, planGroupLabel, quoteBlocker, serves, type BoardItem, type BoardProduct, type BoardSubEvent } from "@/features/plans/board";
+import { PlanSetCard, daysLabel, readSet } from "@/features/plans/components/PlanSetCard";
+import { PLAN_STATUS_LABEL, functionComplete, planGroupLabel, quoteBlocker, lineAmount, serves, type BoardItem, type BoardProduct, type BoardSubEvent } from "@/features/plans/board";
 import { usePlanActions, useBoard } from "@/features/plans/hooks";
 import { NO_COVER_CHANGE, PlanCoverField, type CoverChange } from "@/features/plans/components/PlanCoverField";
 import { getProductUsage, needsSharingDecision, requiredQuantity, reuseBreakdown } from "@/features/plans/inventory-sharing";
@@ -194,16 +195,33 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
     return item.dimensions?.length ?? item.quantity;
   }
   function linePrice(item: PlanItem) {
+    // Nothing of a set that cannot be sold as it stands is counted.
+    if (item.setGroupId && plan!.bundles.some((b) => b.groupId === item.setGroupId && b.unavailableReason)) return 0;
     const product = productById.get(item.productId);
-    return product ? product.basePrice * lineQty(item) : 0;
+    return product ? lineAmount(item, product.basePrice) : 0;
+  }
+  // Mini Bundles: each group is shown and changed as one entry. Like the lines, priced for all the days.
+  const sets = plan.bundles
+    .filter((b) => b.kind === "MINI")
+    .map((group) => {
+      const lines = plan!.items.filter((it) => it.setGroupId === group.groupId);
+      return { group, lines, ...readSet(group, lines, productById) };
+    });
+  const setById = new Map(sets.map((s) => [s.group.groupId, s]));
+  /** The set a line stands for in a list: given to the first of its lines there, so each set shows once. */
+  function setAt(list: PlanItem[], item: PlanItem) {
+    if (!item.setGroupId || list.find((it) => it.setGroupId === item.setGroupId)?.id !== item.id) return undefined;
+    return setById.get(item.setGroupId);
   }
   function subEventTotal(subEventId: string | null) {
-    return plan!.items.filter((it) => serves(it, subEventId)).reduce((sum, it) => sum + linePrice(it), 0);
+    const gross = plan!.items.filter((it) => serves(it, subEventId)).reduce((sum, it) => sum + linePrice(it), 0);
+    const saved = sets.filter((s) => s.lines[0] && serves(s.lines[0], subEventId)).reduce((sum, s) => sum + s.price.saving, 0);
+    return gross - saved;
   }
   const planGross = plan.items.reduce((sum, it) => sum + linePrice(it), 0);
   // A bundle's percentage comes off what its items add up to now (the server prices the groups).
-  const bundleSaving = plan.bundles.reduce((sum, b) => sum + b.discountAmount.amount, 0);
-  const planTotal = planGross - bundleSaving;
+  const bundleSaving = plan.bundles.filter((b) => b.kind !== "MINI").reduce((sum, b) => sum + b.discountAmount.amount, 0);
+  const planTotal = planGross - bundleSaving - sets.reduce((sum, s) => sum + s.price.saving, 0);
 
   const startDate = plan.eventStartDate ?? plan.subEvents[0]?.eventDate;
   const planDateLabel = formatEventDateRange(startDate, plan.eventEndDate);
@@ -436,6 +454,34 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
           <p className="px-5 py-6 text-center text-sm text-muted-foreground">No items yet.</p>
         ) : (
           items.map((item) => {
+            if (item.setGroupId) {
+              // One row for the set, with what is in it by name and quantity only.
+              const set = setAt(items, item);
+              return set ? (
+                <div key={item.id} className="grid grid-cols-[2fr_1fr_1.2fr] items-center gap-4 border-b border-border px-5 py-3 text-sm last:border-b-0">
+                  <span className="flex items-center gap-3">
+                    <ProductThumb imageUrl={set.group.imageUrl} alt={set.group.name} className="size-10 shrink-0" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-foreground">{set.group.name}</span>
+                      <span className="text-xs text-muted-foreground">{set.contents.map((line) => line.text).join(", ")}</span>
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground">
+                    {set.group.sets} {set.group.sets === 1 ? "set" : "sets"}
+                  </span>
+                  <span className="flex flex-col text-right">
+                    {set.group.unavailableReason ? (
+                      <span className="text-sm text-muted-foreground">Not priced</span>
+                    ) : (
+                      <>
+                        <span className="font-serif text-base text-primary">{formatRupees(set.price.discounted)}</span>
+                        <span className="text-xs text-muted-foreground">{daysLabel(set.days)}</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+              ) : null;
+            }
             const product = productById.get(item.productId);
             if (!product) return null;
             return (
@@ -449,7 +495,10 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                 </span>
                 <span className="flex flex-col text-right">
                   <span className="font-serif text-base text-primary">{formatRupees(linePrice(item))}</span>
-                  <span className="text-xs text-muted-foreground">{unitRateLabel(product)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {unitRateLabel(product)}
+                    {item.days > 1 ? ` × ${item.days} days` : ""}
+                  </span>
                 </span>
               </div>
             );
@@ -980,7 +1029,12 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
       const created = saved.subEvents.find((se) => !before.has(String(se.id)));
       if (created) {
         const id = String(created.id);
-        for (const item of plan!.items.filter((it) => it.subEventIds.length === 0)) await actions.setFunctions(item.id, [id]);
+        const general = plan!.items.filter((it) => it.subEventIds.length === 0);
+        for (const item of general.filter((it) => !it.setGroupId)) await actions.setFunctions(item.id, [id]);
+        // A set moves as one, however many lines it has.
+        for (const groupId of new Set(general.flatMap((it) => it.setGroupId ?? []))) {
+          await actions.updateMiniBundle(groupId, { subEventIds: [id] });
+        }
         setActiveTab(id);
       }
     }
@@ -1491,6 +1545,22 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                       </div>
                       <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
                         {activeItems.map((item) => {
+                          if (item.setGroupId) {
+                            const set = setAt(activeItems, item);
+                            return set ? (
+                              <PlanSetCard
+                                key={set.group.groupId}
+                                group={set.group}
+                                lines={set.lines}
+                                productById={productById}
+                                functions={[...plan.subEvents.map((se) => ({ id: se.id as string | null, name: se.name })), { id: null, name: baseName }]}
+                                editable={plan.editable}
+                                onSets={(value) => void actions.updateMiniBundle(set.group.groupId, { sets: value })}
+                                onFunctions={(ids) => actions.updateMiniBundle(set.group.groupId, { subEventIds: ids })}
+                                onRemove={() => actions.removeMiniBundle(set.group.groupId)}
+                              />
+                            ) : null;
+                          }
                           const product = productById.get(item.productId);
                           if (!product) return null;
                           const sharedWith = sharedWithLabel(item);
@@ -1515,7 +1585,10 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                                 <NumberStepper id={`qty-${item.id}`} size="sm" aria-label={`${product.name} quantity`} value={lineQty(item)} max={product.availableQuantity !== undefined && product.availableQuantity > 0 && product.availableQuantity < 999 ? product.availableQuantity : undefined} onChange={(v) => void actions.setQuantity(item.id, v)} />
                                 {item.dimensions && (product.rateType === "SqFt" ? "sqft" : "ft")}
                               </span>
-                              <span className="order-4 text-right font-serif text-lg text-primary md:order-none">{formatRupees(linePrice(item))}</span>
+                              <span className="order-4 flex flex-col text-right md:order-none">
+                                <span className="font-serif text-lg text-primary">{formatRupees(linePrice(item))}</span>
+                                {item.days > 1 && <span className="text-[11px] text-muted-foreground">for {item.days} days</span>}
+                              </span>
                               <span className="justify-self-end">{renderItemMenu(item)}</span>
                             </li>
                           );
@@ -1547,21 +1620,31 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
             <p className="text-xs tracking-wider text-muted-foreground uppercase">Estimated total</p>
             <p className="mt-1 font-serif text-4xl text-primary">{formatRupees(planTotal)}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {itemsCount} item{itemsCount === 1 ? "" : "s"} · final price confirmed in your quotation
+              {itemsCount} item{itemsCount === 1 ? "" : "s"} · all rental days · final price confirmed in your quotation
             </p>
             {plan.bundles.length > 0 && (
               <ul className="mt-3 flex flex-col gap-2 border-t border-border pt-3 text-xs">
-                {plan.bundles.map((b) => (
-                  <li key={b.groupId} className="flex items-baseline justify-between gap-2">
-                    <span className="text-muted-foreground">
-                      {b.name} · {b.discountPercent}% off
-                    </span>
-                    <span className="text-foreground tabular-nums">
-                      <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(b.itemsTotal.amount)}</span>
-                      {formatRupees(b.effectivePrice.amount)}
-                    </span>
-                  </li>
-                ))}
+                {plan.bundles.map((b) => {
+                  const set = setById.get(b.groupId);
+                  return (
+                    <li key={b.groupId} className="flex items-baseline justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        {b.name}
+                        {set ? ` × ${b.sets}` : ""} · {b.discountPercent}% off
+                      </span>
+                      <span className="text-foreground tabular-nums">
+                        {b.unavailableReason ? (
+                          <span className="text-muted-foreground">Not priced</span>
+                        ) : (
+                          <>
+                            <span className="mr-1.5 text-muted-foreground line-through">{formatRupees(set ? set.price.total : b.itemsTotal.amount)}</span>
+                            {formatRupees(set ? set.price.discounted : b.effectivePrice.amount)}
+                          </>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 

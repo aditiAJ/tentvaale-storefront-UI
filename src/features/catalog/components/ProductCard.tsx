@@ -11,6 +11,7 @@ import { useActivePlanLine } from "@/features/plans/active";
 import { usePlanActions } from "@/features/plans/hooks";
 import { rateUnitShort } from "../format";
 import { registerCard } from "../plan-bridge";
+import { MiniBundleCard } from "./MiniBundleCard";
 import type { ProductCard as ProductCardData } from "../types";
 
 
@@ -52,7 +53,17 @@ function CardQty({ card, line }: { card: ProductCardData; line: NonNullable<Retu
   );
 }
 
-export function ProductCard({ card, onQuickAdd }: { card: ProductCardData; onQuickAdd: (card: ProductCardData) => void }) {
+interface CardProps {
+  card: ProductCardData;
+  onQuickAdd: (card: ProductCardData) => void;
+}
+
+/** One entry of the product listing: a product, or a Mini Bundle sold alongside them. */
+export function ProductCard({ card, onQuickAdd }: CardProps) {
+  return card.kind === "MINI_BUNDLE" ? <MiniBundleCard card={card} /> : <SingleProductCard card={card} onQuickAdd={onQuickAdd} />;
+}
+
+function SingleProductCard({ card, onQuickAdd }: CardProps) {
   const { currentAccount, wishlist, toggleWishlist } = useMockStore();
   const planId = String(card.id);
   const wishlisted = wishlist.includes(planId);

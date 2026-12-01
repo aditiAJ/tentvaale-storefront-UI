@@ -13,6 +13,7 @@ import { MediaCard } from "@/components/media-card";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductCard } from "@/features/catalog/components/ProductCard";
+import { listingKey } from "@/features/catalog/listing";
 import { QuickAddDialog } from "@/features/catalog/components/QuickAddDialog";
 import { useBundles, useCollections, useProductList } from "@/features/catalog/hooks";
 import type { ProductCard as ProductCardData } from "@/features/catalog/types";
@@ -52,7 +53,7 @@ function SearchContent() {
     return () => clearTimeout(timer);
   }, [typed, q, router]);
 
-  const products = useProductList({ q: q || undefined, sort: q ? "RELEVANCE" : "NEWEST" });
+  const products = useProductList({ q: q || undefined, sort: q ? "RELEVANCE" : "NEWEST", includeMiniBundles: true });
   const bundlesQuery = useBundles();
   const collectionsQuery = useCollections();
   const cards = products.data?.pages.flatMap((p) => p.items) ?? [];
@@ -123,7 +124,7 @@ function SearchContent() {
           <>
             <Stagger key={q} immediate gap={0.04} className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6 xl:grid-cols-5">
               {cards.map((card) => (
-                <StaggerItem key={card.id} distance={14} scale={0.97} className="flex flex-col">
+                <StaggerItem key={listingKey(card)} distance={14} scale={0.97} className="flex flex-col">
                   <ProductCard card={card} onQuickAdd={setQuickAdd} />
                 </StaggerItem>
               ))}

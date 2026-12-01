@@ -20,7 +20,11 @@ export function useActivePlanLine(productId: number, variantId?: number | null) 
   const { planId, plan } = useActivePlan();
   if (!plan) return null;
   const key = itemKey(productId, variantId);
-  const lines = [...plan.subEvents.flatMap((s) => s.items), ...plan.generalItems].filter((it) => itemKey(it.productId, it.variantId) === key);
+  // A line inside a set is changed only with its whole set, so a product card must not take it for its own.
+  const sets = new Set((plan.bundles ?? []).filter((b) => b.kind === "MINI").map((b) => b.groupId));
+  const lines = [...plan.subEvents.flatMap((s) => s.items), ...plan.generalItems].filter(
+    (it) => itemKey(it.productId, it.variantId) === key && !(it.bundleGroupId && sets.has(it.bundleGroupId)),
+  );
   const line = lines[lines.length - 1];
   return line ? { planId, planName: plan.name, itemId: line.id, quantity: line.quantity } : null;
 }

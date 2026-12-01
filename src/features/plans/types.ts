@@ -76,6 +76,16 @@ export interface PlanBundle {
   itemsTotal: Money;
   discountAmount: Money;
   effectivePrice: Money;
+  /** The Mini Bundle the sets came from. */
+  miniBundleId?: number;
+  /** "MINI" for a Mini Bundle, which is changed only as a whole; absent, like the fields below, for a bundle. */
+  kind?: "MINI";
+  sets?: number;
+  /** The most sets that fit beside the plan's other lines; absent once the plan is no longer a draft. */
+  maxSets?: number;
+  imageUrl?: string;
+  /** Why the sets cannot be sent for a quotation as they stand; absent when nothing stands in the way. */
+  unavailableReason?: string;
 }
 
 export interface PlanSubEvent {
@@ -218,6 +228,21 @@ export interface BundleSwapInput {
   variantId?: number | null;
   toProductId: number;
   toVariantId?: number | null;
+}
+
+export interface AddMiniBundleInput {
+  slug: string;
+  sets: number;
+  subEventId?: string | null;
+  rentalStart?: string;
+  rentalEnd?: string;
+  swaps?: BundleSwapInput[];
+}
+
+/** A change to a whole set; what is left out stays. An empty list of functions means the whole event. */
+export interface UpdateMiniBundleInput {
+  sets?: number;
+  subEventIds?: string[];
 }
 
 export interface AddBundleInput {

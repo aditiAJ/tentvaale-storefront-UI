@@ -27,6 +27,7 @@ import {
   type QuotationVersion,
 } from "@/features/quotations";
 import { formatMoney, type Money } from "@/lib/money";
+import { describeContents, setsLabel } from "@/features/quotations/setContents";
 import { ApiError } from "@/services/api-client";
 import { InlineError } from "@/components/inline-error";
 import { AcceptAndPay, usePayable } from "@/features/payments";
@@ -325,11 +326,12 @@ function LineTable({ lines }: { lines: QuotationLine[] }) {
         >
           <span className="text-foreground">
             {line.productName}
+            {line.contents ? <span className="block text-xs text-muted-foreground">Includes {describeContents(line.contents)}</span> : null}
             {line.remark ? <span className="block text-xs italic text-muted-foreground">{line.remark}</span> : null}
           </span>
           <span className="text-muted-foreground tabular-nums md:text-right">
             <span className="md:hidden">Qty </span>
-            {line.quantity}
+            {line.contents ? setsLabel(line.quantity) : line.quantity}
             {counted ? ` ${counted.quantity}` : null}
           </span>
           <span className="text-muted-foreground tabular-nums md:text-right">
@@ -338,6 +340,7 @@ function LineTable({ lines }: { lines: QuotationLine[] }) {
           </span>
           <span className="text-muted-foreground tabular-nums md:text-right">{formatMoney(line.unitRatePerDay)}
             {counted ? ` ${counted.rate}` : null}
+            {line.contents ? " per set" : null}
           </span>
           <span className="text-foreground tabular-nums md:text-right">{formatMoney(line.lineTotal)}</span>
         </div>

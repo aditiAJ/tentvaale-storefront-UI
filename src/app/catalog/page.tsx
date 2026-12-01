@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { FilterPanel } from "@/features/catalog/components/FilterPanel";
 import { ProductCard } from "@/features/catalog/components/ProductCard";
+import { listingKey } from "@/features/catalog/listing";
 import { QuickAddDialog } from "@/features/catalog/components/QuickAddDialog";
 import { useCategories, useOccasions, useProductFilters, useProductList } from "@/features/catalog/hooks";
 import { bandById } from "@/features/catalog/price-bands";
@@ -63,13 +64,14 @@ function CatalogContent() {
       facets: facetSelection,
       priceRanges: priceSelection.map((id) => bandById(id)!.range),
       sort,
+      includeMiniBundles: true,
     }),
     // The URL is the single source of truth; its string form is the stable dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [params],
   );
 
-  const categoriesQuery = useCategories();
+  const categoriesQuery = useCategories({ includeMiniBundles: true });
   const occasionsQuery = useOccasions();
   const filtersQuery = useProductFilters(query);
   const products = useProductList(query);
@@ -365,7 +367,7 @@ function CatalogContent() {
                 className={`grid scroll-mt-28 grid-cols-2 gap-4 transition-opacity duration-200 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6 ${products.isPlaceholderData ? "opacity-60" : ""}`}
               >
                 {cards.map((card, i) => (
-                  <Reveal key={card.id} distance={12} duration={DUR.base} delay={(i % 4) * 0.04} className="flex min-w-0 flex-col">
+                  <Reveal key={listingKey(card)} distance={12} duration={DUR.base} delay={(i % 4) * 0.04} className="flex min-w-0 flex-col">
                     <ProductCard card={card} onQuickAdd={setQuickAdd} />
                   </Reveal>
                 ))}

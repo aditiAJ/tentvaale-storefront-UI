@@ -184,7 +184,7 @@ function NavItem({ href, label, active }: { href: string; label: string; active:
  */
 function CatalogMenu({ active }: { active: boolean }) {
   // The shop's own category tree. Until it arrives (or if it cannot) the menu just lists no groups.
-  const categories = useCategories().data ?? [];
+  const categories = useCategories({ includeMiniBundles: true }).data ?? [];
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const wrapRef = useRef<HTMLDivElement>(null);

@@ -12,6 +12,7 @@ import { ProductThumb } from "@/components/product-thumb";
 import { HoverImageGallery } from "@/components/hover-image-gallery";
 import { HeroPicture } from "@/components/hero-picture";
 import { formatMoney } from "@/lib/money";
+import { listingHref, listingKey } from "@/features/catalog/listing";
 import { rateUnitLabel } from "@/features/catalog/format";
 import { useBundles, useCategories, useCollections, useOccasions, useProductPreview } from "@/features/catalog/hooks";
 
@@ -54,8 +55,8 @@ export default function Home() {
   // Every band below the hero is the shop's own data; a band with nothing to show is left out
   // rather than rendered as an empty heading.
   const occasions = useOccasions().data ?? [];
-  const categories = useCategories().data ?? [];
-  const featuredProducts = useProductPreview({ sort: "NEWEST" }, 8).data?.items ?? [];
+  const categories = useCategories({ includeMiniBundles: true }).data ?? [];
+  const featuredProducts = useProductPreview({ sort: "NEWEST", includeMiniBundles: true }, 8).data?.items ?? [];
   const collections = useCollections().data ?? [];
   const bundles = useBundles().data ?? [];
 
@@ -232,8 +233,8 @@ export default function Home() {
           viewport={{ once: true, amount: 0.2 }}
         >
           {featuredProducts.map((p) => (
-            <motion.div key={p.id} variants={gridItem}>
-              <Link href={`/catalog/${p.slug}`} className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-primary">
+            <motion.div key={listingKey(p)} variants={gridItem}>
+              <Link href={listingHref(p)} className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-primary">
                 <HoverImageGallery
                   images={p.imageUrls?.length ? p.imageUrls : p.imageUrl ? [p.imageUrl] : []}
                   alt={p.name}
@@ -243,7 +244,7 @@ export default function Home() {
                   <span className="text-sm font-medium text-foreground transition-colors group-hover:text-primary">{p.name}</span>
                   <span className="text-xs text-muted-foreground">From {formatMoney(p.dailyRate)} / day</span>
                   <span className="w-fit rounded-full border border-primary/40 px-2 py-0.5 text-[10px] text-primary">
-                    {rateUnitLabel(p.rateType)}
+                    {p.kind === "MINI_BUNDLE" ? "per set" : rateUnitLabel(p.rateType)}
                   </span>
                 </div>
               </Link>

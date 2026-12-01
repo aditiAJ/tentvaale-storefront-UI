@@ -5,6 +5,7 @@ import type {
   CategoryNode,
   CollectionCard,
   CollectionDetail,
+  MiniBundleDetail,
   Occasion,
   Page,
   ProductCard,
@@ -20,8 +21,13 @@ import type {
  */
 const BASE = "storefront/catalog";
 
-export function listCategories(signal?: AbortSignal): Promise<CategoryNode[]> {
-  return apiFetch<CategoryNode[]>(`${BASE}/categories`, { signal });
+export function listCategories(signal?: AbortSignal, includeMiniBundles = false): Promise<CategoryNode[]> {
+  const suffix = includeMiniBundles ? "?includeMiniBundles=true" : "";
+  return apiFetch<CategoryNode[]>(`${BASE}/categories${suffix}`, { signal });
+}
+
+export function getMiniBundle(slug: string, signal?: AbortSignal): Promise<MiniBundleDetail> {
+  return apiFetch<MiniBundleDetail>(`${BASE}/mini-bundles/${encodeURIComponent(slug)}`, { signal });
 }
 
 /** The landing page hero pictures set in the back office; either may be absent. */
@@ -40,6 +46,7 @@ function scopeParams(query: ProductQuery): URLSearchParams {
   if (query.subcategories?.length) params.set("subcategory", query.subcategories.join(","));
   if (query.occasion) params.set("occasion", query.occasion);
   if (query.q?.trim()) params.set("q", query.q.trim());
+  if (query.includeMiniBundles) params.set("includeMiniBundles", "true");
   return params;
 }
 
@@ -106,6 +113,7 @@ export const catalogKeys = {
   products: (query: ProductQuery) => ["catalog", "products", query] as const,
   filters: (query: ProductQuery) => ["catalog", "filters", query] as const,
   product: (slug: string) => ["catalog", "product", slug] as const,
+  miniBundle: (slug: string) => ["catalog", "mini-bundle", slug] as const,
   bundles: (occasion?: string) => ["catalog", "bundles", occasion ?? ""] as const,
   bundle: (slug: string) => ["catalog", "bundle", slug] as const,
   collections: (occasion?: string) => ["catalog", "collections", occasion ?? ""] as const,

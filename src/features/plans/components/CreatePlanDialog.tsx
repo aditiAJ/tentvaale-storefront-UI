@@ -151,7 +151,13 @@ export function CreatePlanDialog({
       void queryClient.invalidateQueries({ queryKey: planKeys.all });
 
       if (onCreated) {
-        await onCreated(plan);
+        try {
+          await onCreated(plan);
+        } finally {
+          // onCreated puts things on the new plan after the refresh above, so a copy read in between is empty. Without
+          // this the plan page showed "0 items" although they were saved.
+          void queryClient.invalidateQueries({ queryKey: planKeys.all });
+        }
       } else {
         toast.success(`Created "${plan.name}"`);
         router.push(`/plans/${plan.id}`);

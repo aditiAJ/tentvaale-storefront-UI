@@ -1,3 +1,4 @@
+import type { SetContent } from "@/features/quotations/setContents";
 import type { Money } from "@/lib/money";
 
 /**
@@ -40,6 +41,8 @@ export interface OrderLine {
   remark?: string | null;
   /** What the quantity counts (QTY pieces, SQFT square feet, RFT running feet); absent on an older order. */
   rateType?: "QTY" | "SQFT" | "RFT" | null;
+  /** Set on a Mini Bundle's one row: what its sets hold. `quantity` is then the number of sets. */
+  contents?: SetContent[] | null;
 }
 
 export interface OrderMovement {

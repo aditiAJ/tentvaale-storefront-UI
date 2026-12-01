@@ -2,6 +2,8 @@ import { apiFetch } from "@/services/api-client";
 import type {
   AddBundleInput,
   AddItemInput,
+  AddMiniBundleInput,
+  UpdateMiniBundleInput,
   Plan,
   PlanDetailsInput,
   PlanInvite,
@@ -67,6 +69,16 @@ export const removeItem = (planId: string, itemId: string) =>
 /** The backend expands the bundle into its items, by the bundle's own rule, with the swaps allowed. */
 export const addBundle = (planId: string, input: AddBundleInput) =>
   apiFetch<Plan>(`${BASE}/${planId}/bundles`, { method: "POST", ...json(input) });
+
+/** A Mini Bundle is added, changed and removed as a whole set; its single items cannot be. */
+export const addMiniBundle = (planId: string, input: AddMiniBundleInput) =>
+  apiFetch<Plan>(`${BASE}/${planId}/mini-bundles`, { method: "POST", ...json(input) });
+
+export const updateMiniBundle = (planId: string, groupId: string, input: UpdateMiniBundleInput) =>
+  apiFetch<Plan>(`${BASE}/${planId}/mini-bundles/${groupId}`, { method: "PUT", ...json(input) });
+
+export const removeMiniBundle = (planId: string, groupId: string) =>
+  apiFetch<Plan>(`${BASE}/${planId}/mini-bundles/${groupId}`, { method: "DELETE" });
 
 /** Owner only: invite someone by email. They join once they sign in with that address and accept. */
 export const inviteMember = (planId: string, email: string, role: Exclude<PlanRole, "OWNER">) =>

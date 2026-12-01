@@ -73,6 +73,63 @@ export interface ProductCard {
   rateType: CatalogRateType;
   categorySlug: string;
   subCategorySlug: string;
+  /**
+   * What the card stands for; absent means a product. A Mini Bundle's `id` is its own and can equal a product's, so
+   * anything keyed on a card must use the kind as well. For one, `dailyRate` is the price of a set for a day.
+   */
+  kind?: "PRODUCT" | "MINI_BUNDLE";
+  /** How many items one set of a Mini Bundle holds. */
+  includedCount?: number;
+}
+
+/** An alternative for one item of a Mini Bundle. */
+export interface MiniBundleSwap {
+  productId: number;
+  variantId?: number;
+  name: string;
+  slug: string;
+  imageUrl?: string;
+  rateType: CatalogRateType;
+  /** What choosing it adds to a set's price for a day, before the discount; negative when cheaper. */
+  setDifference: Money;
+  /** The most of it a customer can ask for. */
+  maxOrderable: number;
+}
+
+/** One item in a set. It has no price of its own. */
+export interface MiniBundleItem {
+  productId: number;
+  variantId?: number;
+  name: string;
+  slug: string;
+  imageUrl?: string;
+  /** Per set, counted as the rate type says. */
+  quantity: number;
+  rateType: CatalogRateType;
+  swapOptions: MiniBundleSwap[];
+  /** The most of it a customer can ask for; it limits the number of sets. */
+  maxOrderable: number;
+}
+
+export interface MiniBundleDetail {
+  id: number;
+  slug: string;
+  name: string;
+  tagline?: string;
+  description?: string;
+  categoryName: string;
+  categorySlug: string;
+  subCategoryName: string;
+  subCategorySlug: string;
+  media: Media[];
+  highlights: string[];
+  occasions: Occasion[];
+  items: MiniBundleItem[];
+  /** One set for one day before the discount. */
+  pricePerSet: Money;
+  discountPercent: number;
+  /** The same after the discount. */
+  discountedPrice: Money;
 }
 
 export interface Dimensions {
@@ -256,6 +313,8 @@ export interface ProductQuery {
   sort?: ProductSort;
   page?: number;
   size?: number;
+  /** Ask for Mini Bundles among the products. Only screens that can show their cards may ask. */
+  includeMiniBundles?: boolean;
 }
 
 /** One value of a filter and how many products in scope carry it. */

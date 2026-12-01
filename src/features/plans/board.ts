@@ -50,6 +50,10 @@ export interface BoardItem {
   dimensions?: { length: number };
   rentalStart?: string;
   rentalEnd?: string;
+  /** The days it is charged for, as the backend works them out (one when no dates are known yet). */
+  days: number;
+  /** Set when the line is part of a Mini Bundle's sets: the group in `bundles` it is changed with. */
+  setGroupId?: string;
 }
 
 export type BoardDecision = "Shared" | "Dedicated";
@@ -88,7 +92,7 @@ const hhmm = (time?: string) => (time ? time.slice(0, 5) : undefined);
 export const serves = (item: BoardItem, subEventId: string | null) =>
   subEventId === null ? item.subEventIds.length === 0 : item.subEventIds.includes(subEventId);
 
-function boardItem(item: PlanItem): BoardItem {
+function boardItem(item: PlanItem, setGroups: Set<string>): BoardItem {
   const perUnit = !item.product || item.product.rateType === "QTY";
   const subEventIds = item.subEventIds ?? [];
   return {
@@ -100,6 +104,8 @@ function boardItem(item: PlanItem): BoardItem {
     dimensions: perUnit ? undefined : { length: item.quantity },
     rentalStart: item.rentalStart,
     rentalEnd: item.rentalEnd,
+    days: item.rentalDays,
+    setGroupId: item.bundleGroupId && setGroups.has(item.bundleGroupId) ? item.bundleGroupId : undefined,
   };
 }
 
@@ -107,7 +113,8 @@ export function toBoard(plan: Plan): BoardPlan {
   // An item on several functions arrives under each of them: it is one line, kept once.
   const unique = new Map<string, PlanItem>();
   for (const it of [...plan.subEvents.flatMap((se) => se.items), ...plan.generalItems]) unique.set(it.id, it);
-  const items: BoardItem[] = [...unique.values()].map(boardItem);
+  const setGroups = new Set((plan.bundles ?? []).filter((b) => b.kind === "MINI").map((b) => b.groupId));
+  const items: BoardItem[] = [...unique.values()].map((item) => boardItem(item, setGroups));
 
   const products = new Map<string, BoardProduct>();
   for (const item of [...plan.subEvents.flatMap((se) => se.items), ...plan.generalItems]) {
@@ -165,9 +172,17 @@ export function toBoard(plan: Plan): BoardPlan {
   };
 }
 
-/** What a line costs at today's rate: a display estimate. The quotation is what prices the plan. */
+/** How much of its product a line holds, in what the product is sold in. */
 export function lineQuantity(item: BoardItem): number {
   return item.dimensions?.length ?? item.quantity;
+}
+
+/**
+ * What a line comes to at today's daily rate for all the days it is charged for: a display estimate, worked out the way
+ * the quotation works out a line. The quotation is what prices the plan.
+ */
+export function lineAmount(item: BoardItem, dailyRate: number): number {
+  return dailyRate * lineQuantity(item) * item.days;
 }
 
 export function planGroupLabel(plan: Pick<BoardPlan, "generalLabel">): string {
@@ -183,8 +198,11 @@ export function functionComplete(se: BoardSubEvent): boolean {
  * Why the plan cannot be sent for a quotation yet, or null when it can. Every item belongs to a function, and
  * every function has its date, time and venue.
  */
-export function quoteBlocker(plan: Pick<BoardPlan, "subEvents" | "items" | "generalLabel">): string | null {
+export function quoteBlocker(plan: Pick<BoardPlan, "subEvents" | "items" | "generalLabel" | "bundles">): string | null {
   if (plan.items.length === 0) return "Add items first.";
+  // The backend refuses it too: a set is quoted exactly as it is held.
+  const held = plan.bundles.find((b) => b.unavailableReason);
+  if (held) return `"${held.name}" can't be sent as it stands: ${held.unavailableReason}. Remove it from your plan to send the rest.`;
   if (plan.subEvents.length === 0 || plan.items.some((it) => it.subEventIds.length === 0)) {
     return `Set the date, time and venue of ${planGroupLabel(plan)} first.`;
   }

@@ -38,7 +38,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 
 export function SiteFooter() {
   // The Shop column is the shop's own first four categories, so it never links to one that is not there.
-  const categories = useCategories().data ?? [];
+  const categories = useCategories({ includeMiniBundles: true }).data ?? [];
   const columns = [
     {
       title: "Shop",

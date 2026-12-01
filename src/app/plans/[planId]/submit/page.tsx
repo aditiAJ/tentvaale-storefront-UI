@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
 import { useRequireAccount, useSession } from "@/features/auth";
 import { StateSelect, initialState } from "@/components/ui/state-select";
 import { isStateName, matchState } from "@/lib/indian-states";
-import { lineQuantity, planGroupLabel, quoteBlocker, type BoardItem } from "@/features/plans/board";
+import { lineAmount, lineQuantity, planGroupLabel, quoteBlocker, type BoardItem } from "@/features/plans/board";
 import { useBoard } from "@/features/plans/hooks";
+import { readSet } from "@/features/plans/components/PlanSetCard";
 import { planKeys } from "@/features/plans/api";
 import { submitPlanForQuotation, type QuotationRequest } from "@/features/plans/quotation-request";
 import { formatEventDate, formatRupees } from "@/mock-data/seed";
@@ -58,13 +59,26 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
     );
   }
 
-  const lineTotal = (item: BoardItem) => (productById.get(item.productId)?.basePrice ?? 0) * lineQuantity(item);
+  // Nothing of a set that cannot be sold as it stands is counted.
+  const unpriced = new Set(plan.bundles.filter((b) => b.unavailableReason).map((b) => b.groupId));
+  const lineTotal = (item: BoardItem) =>
+    item.setGroupId && unpriced.has(item.setGroupId) ? 0 : lineAmount(item, productById.get(item.productId)?.basePrice ?? 0);
   const groupLabel = planGroupLabel(plan);
   const groups: { key: string | null; label: string; items: BoardItem[] }[] = [
     ...plan.subEvents.map((se) => ({ key: se.id as string | null, label: se.name, items: plan.items.filter((it) => it.subEventId === se.id) })),
     { key: null, label: groupLabel, items: plan.items.filter((it) => it.subEventId === null) },
   ].filter((g) => g.items.length > 0);
-  const total = plan.items.reduce((sum, it) => sum + lineTotal(it), 0);
+  // A Mini Bundle is listed once, with what is in it by name and quantity and one price for all its days.
+  const sets = new Map(
+    plan.bundles
+      .filter((b) => b.kind === "MINI")
+      .map((group) => [group.groupId, { group, ...readSet(group, plan.items.filter((it) => it.setGroupId === group.groupId), productById) }]),
+  );
+  /** What these lines come to, less the discount of the sets among them. */
+  const totalOf = (items: BoardItem[]) =>
+    items.reduce((sum, it) => sum + lineTotal(it), 0) -
+    [...new Set(items.flatMap((it) => it.setGroupId ?? []))].reduce((sum, id) => sum + (sets.get(id)?.price.saving ?? 0), 0);
+  const total = totalOf(plan.items);
   const unavailable = plan.products.filter((p) => !p.available);
   const blocker = quoteBlocker(plan);
   const firstDate = plan.eventStartDate ?? plan.subEvents.find((se) => se.eventDate)?.eventDate;
@@ -223,13 +237,25 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
                 </p>
               </div>
               <div className="flex items-center gap-6">
-                <span className="text-lg text-primary">{formatRupees(g.items.reduce((sum, it) => sum + lineTotal(it), 0))}</span>
+                <span className="text-lg text-primary">{formatRupees(totalOf(g.items))}</span>
                 <ChevronDown className={cn("size-5 text-muted-foreground transition-transform", expanded.has(g.key) && "rotate-180")} />
               </div>
             </button>
             {expanded.has(g.key) && (
               <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
                 {g.items.map((it) => {
+                  if (it.setGroupId) {
+                    const set = g.items.find((other) => other.setGroupId === it.setGroupId)?.id === it.id ? sets.get(it.setGroupId) : undefined;
+                    return set ? (
+                      <div key={it.id} className="flex justify-between gap-3 text-sm text-muted-foreground">
+                        <span>
+                          {set.group.name} <span className="text-xs">× {set.group.sets} {set.group.sets === 1 ? "set" : "sets"}</span>
+                          <span className="block text-xs">{set.contents.map((line) => line.text).join(", ")}</span>
+                        </span>
+                        <span>{set.group.unavailableReason ? "Not priced" : formatRupees(set.price.discounted)}</span>
+                      </div>
+                    ) : null;
+                  }
                   const product = productById.get(it.productId);
                   return (
                     <div key={it.id} className="flex justify-between text-sm text-muted-foreground">
@@ -247,7 +273,7 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
       </section>
 
       <div className="flex flex-col gap-2 border-t border-border pt-6 sm:flex-row sm:items-end sm:justify-between">
-        <p className="text-sm text-muted-foreground">An estimate at today&apos;s rates; final pricing is confirmed in your quotation.</p>
+        <p className="text-sm text-muted-foreground">An estimate at today&apos;s rates for all rental days; final pricing is confirmed in your quotation.</p>
         <p className="font-serif text-2xl text-primary sm:text-3xl">Estimated Total: {formatRupees(total)}</p>
       </div>
 

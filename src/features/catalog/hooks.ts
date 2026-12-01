@@ -7,6 +7,7 @@ import {
   catalogKeys,
   getBundle,
   getCollection,
+  getMiniBundle,
   getProduct,
   getProductFilters,
   getSiteHero,
@@ -35,12 +36,26 @@ function useViewer(): { key: string; ready: boolean } {
   return { key: account?.id ?? "anon", ready: status !== "loading" };
 }
 
-/** Category tree, with product counts. Prices play no part, so it is not keyed by viewer. */
-export function useCategories() {
+/**
+ * Category tree, with product counts. Prices play no part, so it is not keyed by viewer. Screens that lead to the
+ * product listing count Mini Bundles too; ones that only offer products to pick leave them out.
+ */
+export function useCategories({ includeMiniBundles = false }: { includeMiniBundles?: boolean } = {}) {
   return useQuery({
-    queryKey: catalogKeys.categories,
-    queryFn: ({ signal }) => listCategories(signal),
+    queryKey: includeMiniBundles ? [...catalogKeys.categories, "with-mini-bundles"] : catalogKeys.categories,
+    queryFn: ({ signal }) => listCategories(signal, includeMiniBundles),
     staleTime: FIVE_MINUTES,
+  });
+}
+
+export function useMiniBundle(slug: string) {
+  const viewer = useViewer();
+  return useQuery({
+    queryKey: [...catalogKeys.miniBundle(slug), viewer.key],
+    queryFn: ({ signal }) => getMiniBundle(slug, signal),
+    enabled: viewer.ready,
+    staleTime: ONE_MINUTE,
+    retry: retryUnlessMissing,
   });
 }
 
@@ -64,6 +79,7 @@ export function useProductFilters(query: ProductQuery) {
     subcategories: query.subcategories,
     occasion: query.occasion,
     q: query.q,
+    includeMiniBundles: query.includeMiniBundles,
   };
   return useQuery({
     queryKey: catalogKeys.filters(scope),

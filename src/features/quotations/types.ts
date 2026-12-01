@@ -1,4 +1,5 @@
 import type { Money } from "@/lib/money";
+import type { SetContent } from "./setContents";
 
 /**
  * A quotation as its customer may see it (CustomerQuotationView on the backend).
@@ -41,6 +42,11 @@ export interface QuotationLine {
   functionVenue?: string | null;
   /** What the line is for, as the vendor wrote it. */
   remark?: string | null;
+  /**
+   * Set on a Mini Bundle's one row: what its sets hold. Such a line has no product; `quantity` is the number of sets
+   * and `unitRatePerDay` is one set for a day.
+   */
+  contents?: SetContent[] | null;
 }
 
 /** One discount line per bundle: its percentage off what its items add up to. */

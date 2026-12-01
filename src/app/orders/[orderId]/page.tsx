@@ -23,6 +23,7 @@ import { canMakeInvoicePdf, type InvoiceBody } from "@/features/orders/buildInvo
 import { downloadInvoicePdf } from "@/features/orders/downloadInvoicePdf";
 import { formatMoney } from "@/lib/money";
 import { measuredQuantity } from "@/features/catalog/format";
+import { describeContents, setsLabel } from "@/features/quotations/setContents";
 import { ApiError } from "@/services/api-client";
 
 /**
@@ -330,10 +331,11 @@ function Items({ order }: { order: Order }) {
           >
             <span className="text-foreground">
               {line.productName}
+              {line.contents ? <span className="block text-xs text-muted-foreground">Includes {describeContents(line.contents)}</span> : null}
               {line.remark ? <span className="block text-xs italic text-muted-foreground">{line.remark}</span> : null}
             </span>
             <span className="text-muted-foreground">
-              {measuredQuantity(line.quantity, line.rateType)} × {line.rentalDays} day{line.rentalDays === 1 ? "" : "s"}
+              {line.contents ? setsLabel(line.quantity) : measuredQuantity(line.quantity, line.rateType)} × {line.rentalDays} day{line.rentalDays === 1 ? "" : "s"}
             </span>
             <span className="text-foreground tabular-nums">{formatMoney(line.lineTotal)}</span>
           </div>

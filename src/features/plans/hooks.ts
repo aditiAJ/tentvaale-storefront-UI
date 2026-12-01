@@ -8,6 +8,9 @@ import { ApiError } from "@/services/api-client";
 import {
   addBundle as apiAddBundle,
   addItem as apiAddItem,
+  addMiniBundle as apiAddMiniBundle,
+  removeMiniBundle as apiRemoveMiniBundle,
+  updateMiniBundle as apiUpdateMiniBundle,
   addSubEvent as apiAddSubEvent,
   createPlan as apiCreatePlan,
   decideSharing as apiDecideSharing,
@@ -25,7 +28,16 @@ import {
 } from "./api";
 import { toBoard, type BoardPlan } from "./board";
 import { parseItemKey } from "./keys";
-import type { AddBundleInput, AddItemInput, Plan, PlanDetailsInput, SharingDecision, SubEventInput } from "./types";
+import type {
+  AddBundleInput,
+  AddItemInput,
+  AddMiniBundleInput,
+  Plan,
+  PlanDetailsInput,
+  SharingDecision,
+  SubEventInput,
+  UpdateMiniBundleInput,
+} from "./types";
 
 /** The signed-in customer's plans, newest first. Nothing is asked of the backend while signed out. */
 export function usePlans() {
@@ -196,6 +208,17 @@ export function usePlanActions(planId: string) {
 
       addBundle: (input: AddBundleInput) => run(() => apiAddBundle(planId, input)),
 
+      addMiniBundle: (input: AddMiniBundleInput) => run(() => apiAddMiniBundle(planId, input)),
+      /** Changes the number of sets, the functions the whole set serves, or both. A new number shows at once. */
+      updateMiniBundle: (groupId: string, input: UpdateMiniBundleInput) => {
+        const sets = input.sets;
+        return run(
+          () => apiUpdateMiniBundle(planId, groupId, input),
+          sets === undefined ? undefined : (plan) => withSets(plan, groupId, sets),
+        );
+      },
+      removeMiniBundle: (groupId: string) => run(() => apiRemoveMiniBundle(planId, groupId)),
+
       /** `key` is an item key ("42" or "42-v7"); a null decision clears the customer's call. */
       decideSharing: (key: string, decision: SharingDecision | null) => {
         const ref = parseItemKey(key);
@@ -210,6 +233,20 @@ export function usePlanActions(planId: string) {
 function findItem(plan: Plan | undefined, itemId: string) {
   if (!plan) return undefined;
   return [...plan.subEvents.flatMap((s) => s.items), ...plan.generalItems].find((it) => it.id === itemId);
+}
+
+/** The plan with a group at a new number of sets: every line of it scales with the number. */
+function withSets(plan: Plan, groupId: string, sets: number): Plan {
+  const before = plan.bundles?.find((b) => b.groupId === groupId)?.sets;
+  if (!before) return plan;
+  const scale = (item: Plan["generalItems"][number]) =>
+    item.bundleGroupId === groupId ? { ...item, quantity: (item.quantity / before) * sets } : item;
+  return {
+    ...plan,
+    bundles: plan.bundles?.map((b) => (b.groupId === groupId ? { ...b, sets } : b)),
+    generalItems: plan.generalItems.map(scale),
+    subEvents: plan.subEvents.map((se) => ({ ...se, items: se.items.map(scale) })),
+  };
 }
 
 function withItem(plan: Plan, itemId: string, change: (item: Plan["generalItems"][number]) => Plan["generalItems"][number]): Plan {

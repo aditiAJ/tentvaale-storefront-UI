@@ -1,6 +1,7 @@
 import type { CustomerQuotation, QuotationStage } from "@/features/quotations/types";
 import { apiFetch } from "@/services/api-client";
 import type { DocFunction, QuotationDoc } from "./QuotationDocument";
+import { describeContents } from "../setContents";
 import { loadImageData, loadMarkData, loadQrCodes } from "./pdfAssets";
 
 const amount = (money: { amount: number | string } | null | undefined) => Number(money?.amount ?? 0);
@@ -53,6 +54,7 @@ export async function buildQuotationDoc(
       name,
       variant,
       remark: line.remark ?? null,
+      contents: line.contents ? describeContents(line.contents) : null,
       quantity: line.quantity,
       rateType: line.rateType ? RATE_FROM_WIRE[line.rateType] : null,
       days: line.rentalDays,
