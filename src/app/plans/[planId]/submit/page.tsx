@@ -142,7 +142,7 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8 pb-44 md:py-10 xl:pb-28 page-x">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-8 md:py-10 page-x">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/">Home</Link>
         <ChevronRight className="size-4" />
@@ -264,13 +264,12 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
         </p>
       )}
 
-      {/* Above the phone tab bar (z-40, 4rem + border), which would otherwise cover these buttons. */}
-      <footer className="fixed inset-x-0 bottom-[calc(4.0625rem+env(safe-area-inset-bottom))] xl:bottom-0 z-30 flex justify-end gap-3 border-t border-border bg-background px-4 py-4 md:px-8">
+      <div className="flex justify-end gap-3">
         <Button variant="outline" className="rounded-lg border-primary text-primary" nativeButton={false} render={<Link href={`/plans/${planId}`}>Back</Link>} />
         <Button className="rounded-lg bg-primary text-primary-foreground" onClick={handleSubmit} disabled={submitting || !plan.editable || blocker !== null || unavailable.length > 0 || missingDetails.length > 0 || !hasState}>
           {submitting ? "Sending…" : "Confirm & Submit"}
         </Button>
-      </footer>
+      </div>
     </div>
   );
 }

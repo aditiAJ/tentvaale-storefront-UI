@@ -180,6 +180,8 @@ export interface BundleCard {
 
 export interface BundleItemOption {
   productId: number;
+  /** The alternative's own picture: its variant's when it has one. */
+  imageUrl?: string;
   variantId?: number;
   name: string;
   slug: string;
@@ -228,6 +230,8 @@ export interface BundleDetail {
   fromPricePerEvent: Money;
   discountPercent?: number;
   discountedPrice?: Money;
+  /** The gallery in the admin's order: up to 5 images and 1 video. */
+  media?: Media[];
 }
 
 export interface Page<T> {

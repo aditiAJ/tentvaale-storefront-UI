@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion, useReducedMotion } from "framer-motion";
-import { CalendarDays, Check, ChevronRight } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Play } from "lucide-react";
 import { Reveal, Stagger, StaggerItem, SPRING } from "@/components/motion";
 import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductThumb } from "@/components/product-thumb";
+import { HoverImageGallery } from "@/components/hover-image-gallery";
+import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
 import { formatMoney } from "@/lib/money";
 import { useMockStore } from "@/mock-data/store";
@@ -53,6 +55,60 @@ function BundleSkeleton() {
         <Skeleton className="h-6 w-1/3" />
       </div>
     </div>
+  );
+}
+
+/** The bundle's photos, with its video (if any) as the last tile; it plays only when pressed. */
+function BundleGallery({ bundle }: { bundle: BundleDetail }) {
+  const [active, setActive] = useState(0);
+  const images = (bundle.media ?? []).filter((m) => m.type === "IMAGE");
+  const video = (bundle.media ?? []).find((m) => m.type === "VIDEO");
+  const showVideo = video !== undefined && (active >= images.length);
+  // From a tablet up, as tall as the screen less the header and a margin; never shorter than it used to be.
+  const frame = "h-72 w-full overflow-hidden rounded-2xl shadow-e2 ring-1 ring-foreground/5 md:h-[calc(100dvh-8rem)] md:min-h-105";
+  // A photo covers its box from edge to edge, keeping its proportions; what does not fit the box's shape is trimmed.
+  const fill = "[&_img]:object-cover [&_img]:p-0";
+  const tile = (selected: boolean) =>
+    cn(
+      "shrink-0 overflow-hidden rounded-md ring-1 transition-colors duration-200 ease-out-quint",
+      selected ? "ring-2 ring-primary" : "ring-border hover:ring-primary/50",
+    );
+
+  return (
+    <>
+      {showVideo ? (
+        <video key={video.url} src={video.url} controls playsInline preload="metadata" aria-label={`${bundle.name} video`} className={cn(frame, "bg-black object-contain")} />
+      ) : images.length > 1 ? (
+        <HoverImageGallery
+          images={images}
+          alt={bundle.name}
+          index={active}
+          onIndexChange={setActive}
+          eager
+          sizes="(min-width: 1280px) 1280px, 100vw"
+          className={cn(frame, "bg-muted")}
+          imgClassName={cn("size-full bg-muted", fill)}
+        />
+      ) : (
+        <div className={cn(frame, "bg-muted")}>
+          <ProductThumb imageUrl={images[0]?.url ?? bundle.imageUrl} alt={bundle.name} className={cn("size-full rounded-none bg-transparent", fill)} />
+        </div>
+      )}
+      {images.length + (video ? 1 : 0) > 1 && (
+        <div className="mt-3 flex gap-2.5 overflow-x-auto p-0.5">
+          {images.map((image, i) => (
+            <button key={`${i}-${image.url}`} type="button" onClick={() => setActive(i)} aria-label={`View photo ${i + 1} of ${images.length}`} aria-current={i === active} className={tile(i === active)}>
+              <ProductThumb imageUrl={image.url} alt="" className={cn("size-16 rounded-none bg-muted md:size-20", fill)} />
+            </button>
+          ))}
+          {video && (
+            <button type="button" onClick={() => setActive(images.length)} aria-label="Play video" aria-current={showVideo} className={cn(tile(showVideo), "flex size-16 items-center justify-center bg-black text-white md:size-20")}>
+              <Play className="size-6" fill="currentColor" />
+            </button>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -105,7 +161,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
           variantId: option ? option.variantId : item.variantId,
           name: option?.name ?? item.name,
           slug: option?.slug ?? item.slug,
-          imageUrl: option ? undefined : item.imageUrl,
+          imageUrl: option ? option.imageUrl : item.imageUrl,
           dailyRate: option?.dailyRate ?? item.dailyRate,
           quantity: item.quantity,
           rateType: option ? option.rateType : item.rateType,
@@ -198,9 +254,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
       </nav>
 
       <Reveal immediate direction="up" distance={16}>
-        <div className="h-72 w-full overflow-hidden rounded-2xl bg-muted shadow-e2 ring-1 ring-foreground/5 md:h-[420px]">
-          <ProductThumb imageUrl={bundle.imageUrl} alt={bundle.name} className="size-full rounded-none bg-transparent" />
-        </div>
+        <BundleGallery bundle={bundle} />
       </Reveal>
 
       <Reveal immediate delay={0.08} className="mt-7 flex flex-col gap-2.5">
@@ -272,7 +326,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
                     <StaggerItem key={bundle.items[i].itemId ?? i} distance={12} className="h-full">
                       <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-e1 transition-colors duration-200 ease-out-quint hover:border-primary/40">
                         <Link href={`/catalog/${line.slug}`} className="block bg-muted/60" tabIndex={-1} aria-hidden>
-                          <ProductThumb imageUrl={line.imageUrl ?? bundle.items[i].imageUrl} alt={line.name} className="aspect-[4/3] w-full rounded-none bg-transparent" />
+                          <ProductThumb imageUrl={line.imageUrl} alt={line.name} className="aspect-[4/3] w-full rounded-none bg-transparent" />
                         </Link>
                         <div className="flex flex-1 flex-col gap-1.5 px-3 pt-2.5 pb-3">
                           <h3 className="line-clamp-2 text-sm leading-5 font-medium text-foreground">
