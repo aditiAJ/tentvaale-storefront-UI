@@ -39,6 +39,8 @@ export interface DocLine {
   remark?: string | null;
   /** For a Mini Bundle's one row, what its sets hold; its quantity is then the number of sets. */
   contents?: string | null;
+  /** The bundle section the line came from; null when none. */
+  section?: string | null;
   quantity: number;
   /** What `quantity` counts: pieces, running feet or square feet. Null is read as pieces. */
   rateType: "Qty" | "RFt" | "SqFt" | null;
@@ -712,6 +714,7 @@ export function QuotationDocument({ doc, theme }: { doc: QuotationDoc; theme: Do
                           <View style={{ flex: 1, paddingHorizontal: 6 }}>
                             <Text style={{ fontWeight: 600 }}>{l.name}</Text>
                             {l.variant ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>{l.variant}</Text> : null}
+                            {l.section ? <Text style={[s.gold, { fontSize: 7.5, marginTop: 1 }]}>{l.section}</Text> : null}
                             {l.contents ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>Includes: {l.contents}</Text> : null}
                             {l.remark ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>{l.remark}</Text> : null}
                           </View>

@@ -61,6 +61,7 @@ import type { PlanStatus } from "@/features/plans/types";
 import { registerProducts } from "@/mock-data/product-registry";
 import { PlanQuotationLink } from "@/features/quotations";
 import { useMockStore } from "@/mock-data/store";
+import { planBlocks } from "@/features/catalog/sections";
 import { FUNCTION_PRESETS, STARTER_SUGGESTIONS, formatEventDate, formatEventDateRange, formatRupees, rateTypeLabel } from "@/mock-data/seed";
 
 type PlanItem = BoardItem;
@@ -1544,23 +1545,29 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                         <span />
                       </div>
                       <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-                        {activeItems.map((item) => {
-                          if (item.setGroupId) {
-                            const set = setAt(activeItems, item);
-                            return set ? (
-                              <PlanSetCard
-                                key={set.group.groupId}
-                                group={set.group}
-                                lines={set.lines}
-                                productById={productById}
-                                functions={[...plan.subEvents.map((se) => ({ id: se.id as string | null, name: se.name })), { id: null, name: baseName }]}
-                                editable={plan.editable}
-                                onSets={(value) => void actions.updateMiniBundle(set.group.groupId, { sets: value })}
-                                onFunctions={(ids) => actions.updateMiniBundle(set.group.groupId, { subEventIds: ids })}
-                                onRemove={() => actions.removeMiniBundle(set.group.groupId)}
-                              />
-                            ) : null;
-                          }
+                        {planBlocks(activeItems).flatMap((block) => [
+                          block.heading ? (
+                            <li key={block.key} className="bg-muted/50 px-3 py-2 text-xs font-semibold tracking-wide text-primary uppercase">
+                              {block.heading}
+                            </li>
+                          ) : null,
+                          ...block.items.map((item) => {
+                            if (item.setGroupId) {
+                              const set = setAt(activeItems, item);
+                              return set ? (
+                                <PlanSetCard
+                                  key={set.group.groupId}
+                                  group={set.group}
+                                  lines={set.lines}
+                                  productById={productById}
+                                  functions={[...plan.subEvents.map((se) => ({ id: se.id as string | null, name: se.name })), { id: null, name: baseName }]}
+                                  editable={plan.editable}
+                                  onSets={(value) => void actions.updateMiniBundle(set.group.groupId, { sets: value })}
+                                  onFunctions={(ids) => actions.updateMiniBundle(set.group.groupId, { subEventIds: ids })}
+                                  onRemove={() => actions.removeMiniBundle(set.group.groupId)}
+                                />
+                              ) : null;
+                            }
                           const product = productById.get(item.productId);
                           if (!product) return null;
                           const sharedWith = sharedWithLabel(item);
@@ -1592,7 +1599,8 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                               <span className="justify-self-end">{renderItemMenu(item)}</span>
                             </li>
                           );
-                        })}
+                          }),
+                        ])}
                       </ul>
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex gap-2">

@@ -237,6 +237,8 @@ export interface BundleCard {
 
 export interface BundleItemOption {
   productId: number;
+  /** The alternative's own picture: its variant's when it has one. */
+  imageUrl?: string;
   variantId?: number;
   name: string;
   slug: string;
@@ -256,6 +258,10 @@ export interface BundleItem {
   dailyRate: Money;
   /** The only alternatives the customer may swap this item for. */
   swapOptions: BundleItemOption[];
+  /** Which line of the bundle this is: the same product may be listed more than once. */
+  itemId?: number;
+  /** The part of the event it is for ("Entry Gate"); absent for an item on its own. */
+  sectionName?: string | null;
 }
 
 /** A quantity with what it counts: "4 pcs", "120 sq ft", "30 rft". */
@@ -281,6 +287,8 @@ export interface BundleDetail {
   fromPricePerEvent: Money;
   discountPercent?: number;
   discountedPrice?: Money;
+  /** The gallery in the admin's order: up to 5 images and 1 video. */
+  media?: Media[];
 }
 
 export interface Page<T> {

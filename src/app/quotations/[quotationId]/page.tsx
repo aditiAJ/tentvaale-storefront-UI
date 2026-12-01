@@ -326,6 +326,7 @@ function LineTable({ lines }: { lines: QuotationLine[] }) {
         >
           <span className="text-foreground">
             {line.productName}
+            {line.bundleSection ? <span className="block text-xs text-primary">{line.bundleSection}</span> : null}
             {line.contents ? <span className="block text-xs text-muted-foreground">Includes {describeContents(line.contents)}</span> : null}
             {line.remark ? <span className="block text-xs italic text-muted-foreground">{line.remark}</span> : null}
           </span>

@@ -54,6 +54,10 @@ export interface BoardItem {
   days: number;
   /** Set when the line is part of a Mini Bundle's sets: the group in `bundles` it is changed with. */
   setGroupId?: string;
+  /** Set for items added from a bundle; the section only where the bundle used one. */
+  bundleGroupId?: string;
+  bundleName?: string;
+  bundleSection?: string;
 }
 
 export type BoardDecision = "Shared" | "Dedicated";
@@ -106,6 +110,9 @@ function boardItem(item: PlanItem, setGroups: Set<string>): BoardItem {
     rentalEnd: item.rentalEnd,
     days: item.rentalDays,
     setGroupId: item.bundleGroupId && setGroups.has(item.bundleGroupId) ? item.bundleGroupId : undefined,
+    bundleGroupId: item.bundleGroupId,
+    bundleName: item.bundleName,
+    bundleSection: item.bundleSection,
   };
 }
 
