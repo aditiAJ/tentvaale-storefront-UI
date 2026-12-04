@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MapPin, Phone } from "lucide-react";
 import { COMPANY, telHref } from "@/lib/company";
 import { SocialLinks } from "@/components/social-icons";
-import { SiteLogoIcon, SiteWordmark } from "@/components/site-logo";
+import { SiteWordmark } from "@/components/site-logo";
 import { useCategories } from "@/features/catalog/hooks";
 
 // Flowstep screens 1 (desktop 4-col grid) / 2 (mobile stacked). Bottom tab
@@ -57,7 +57,6 @@ export function SiteFooter() {
               brand rather than a link column. */}
           <div className="col-span-2 flex flex-col items-center gap-3 text-center md:col-span-1">
             <div className="flex flex-col items-center gap-2">
-              <SiteLogoIcon size="lg" />
               <SiteWordmark className="text-lg" />
             </div>
             <p className="max-w-56 text-sm leading-6 text-muted-foreground">
