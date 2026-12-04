@@ -157,7 +157,7 @@ export function VenueField({
                     aria-selected={selected}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(index)}
-                    className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-primary", selected && "bg-accent")}
+                    className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-primary", selected && "bg-accent text-accent-foreground")}
                   >
                     <Plus className="size-4 shrink-0" aria-hidden />
                     {value.trim() && !venueId ? `Add “${value.trim()}” as a new venue` : "Add a venue"}
@@ -174,12 +174,12 @@ export function VenueField({
                   aria-selected={selected}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => choose(index)}
-                  className={cn("flex cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-sm", selected && "bg-accent")}
+                  className={cn("flex cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-sm", selected && "bg-accent text-accent-foreground")}
                 >
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <MapPin className={cn("mt-0.5 size-4 shrink-0", !selected && "text-muted-foreground")} aria-hidden />
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{title}</span>
-                    {sub ? <span className="block truncate text-xs text-muted-foreground">{sub}</span> : null}
+                    {sub ? <span className={cn("block truncate text-xs", !selected && "text-muted-foreground")}>{sub}</span> : null}
                   </span>
                 </li>
                 </Fragment>

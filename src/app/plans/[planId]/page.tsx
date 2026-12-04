@@ -3,6 +3,7 @@
 import { FadeImg } from "@/components/fade-img";
 import { VenueField } from "@/features/venues";
 import { use, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -51,6 +52,7 @@ import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
 import { useRequireAccount } from "@/features/auth";
 import { ItemPicker, type PickedLine } from "@/features/plans/components/ItemPicker";
+import { SubmitQuoteButton } from "@/features/plans/components/SubmitQuoteButton";
 import { PlanSetCard, daysLabel, readSet } from "@/features/plans/components/PlanSetCard";
 import { PLAN_STATUS_LABEL, functionComplete, planGroupLabel, quoteBlocker, lineAmount, serves, type BoardItem, type BoardProduct, type BoardSubEvent } from "@/features/plans/board";
 import { usePlanActions, useBoard } from "@/features/plans/hooks";
@@ -120,6 +122,9 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
 
   // null = General, an id = that function, undefined = not chosen yet (auto-pick below).
   const [chosenTab, setActiveTab] = useState<string | null | undefined>(undefined);
+  // `?fix=` (from the summary page) opens that function's form, once.
+  const fixParam = useSearchParams().get("fix");
+  const [fixHandled, setFixHandled] = useState(false);
   // The function form is turning the main function (the items on no function yet) into a real one.
   const [promotingGeneral, setPromotingGeneral] = useState(false);
   // Keyed by sub-event id ("general" for the untagged list) so each
@@ -1151,6 +1156,16 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
   const currentStep = steps.findIndex((s) => !s.done);
   const countdown = daysToGo(startDate);
   const blocker = quoteBlocker(plan);
+  // Opens the form that puts a missing detail right: the main function's, or one function's.
+  function fixDetails(fix: string) {
+    if (fix === "general") return openEditGeneral();
+    const se = plan!.subEvents.find((s) => s.id === fix);
+    if (se) openEditSubEvent(se);
+  }
+  if (fixParam && !fixHandled && canSubmit) {
+    setFixHandled(true);
+    fixDetails(fixParam);
+  }
   const incompleteFunctions = plan.subEvents.filter((se) => !functionComplete(se));
   const todos = [
     ...(generalVisible && itemsCount > 0
@@ -1201,9 +1216,9 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
 
   const submitActions = canSubmit ? (
     <div className="flex flex-col gap-1.5">
-      <Button className="w-full gap-2 rounded-lg" disabled={blocker !== null} nativeButton={blocker !== null} render={blocker !== null ? undefined : <Link href={`/plans/${planId}/submit`} />}>
+      <SubmitQuoteButton plan={plan} planId={planId} onFix={fixDetails} className="w-full gap-2 rounded-lg">
         <Send className="size-4" /> Submit for Quotation
-      </Button>
+      </SubmitQuoteButton>
       {blocker && itemsCount > 0 && <p className="text-xs text-muted-foreground">{blocker}</p>}
     </div>
   ) : (
@@ -1460,17 +1475,14 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
             // Every setup area filled — swap the checklist for a next-step banner.
             <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 p-4">
               <span className="flex items-center gap-2 text-sm text-foreground">
-                <CheckCircle2 className="size-5 text-primary" /> Setup complete for {activeLabel} — review quantities below, then get a quote.
+                <CheckCircle2 className="size-5 text-primary" />{" "}
+                {blocker
+                  ? `Suggested items added for ${activeLabel}. Some details are still missing before you can get a quote.`
+                  : `Setup complete for ${activeLabel} — review quantities below, then get a quote.`}
               </span>
               <span className="flex items-center gap-2">
                 <Button variant="outline" size="sm" className="border-primary text-primary" nativeButton={false} render={<Link href={`/plans/${planId}/summary`}>View summary</Link>} />
-                {blocker ? (
-                  <Button size="sm" disabled title={blocker}>
-                    Submit for Quotation
-                  </Button>
-                ) : (
-                  <Button size="sm" nativeButton={false} render={<Link href={`/plans/${planId}/submit`}>Submit for Quotation</Link>} />
-                )}
+                <SubmitQuoteButton plan={plan} planId={planId} onFix={fixDetails} size="sm" />
               </span>
             </section>
           ) : availableSuggestions.length > 0 && (
@@ -1923,13 +1935,9 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
         </div>
         <div className="ml-auto flex gap-2">
           {canSubmit && itemsCount > 0 ? (
-            blocker ? (
-              <Button size="sm" className="rounded-lg" disabled title={blocker}>
-                Get quote
-              </Button>
-            ) : (
-              <Button size="sm" className="rounded-lg" nativeButton={false} render={<Link href={`/plans/${planId}/submit`}>Get quote</Link>} />
-            )
+            <SubmitQuoteButton plan={plan} planId={planId} onFix={fixDetails} size="sm" className="rounded-lg">
+              Get quote
+            </SubmitQuoteButton>
           ) : canSubmit && (
             <Button size="sm" className="rounded-lg" onClick={openBrowsePicker}>
               <Plus className="size-4" /> Add items

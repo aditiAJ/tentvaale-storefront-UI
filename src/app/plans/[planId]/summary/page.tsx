@@ -1,12 +1,11 @@
 "use client";
 
 import { use } from "react";
-import Link from "next/link";
 import { BackButton } from "@/components/back-button";
-import { Button } from "@/components/ui/button";
 import { ProductThumb } from "@/components/product-thumb";
 import { useRequireAccount } from "@/features/auth";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SubmitQuoteButton } from "@/features/plans/components/SubmitQuoteButton";
 import { useBoard } from "@/features/plans/hooks";
 import { getProductUsage, needsSharingDecision, requiredQuantity } from "@/features/plans/inventory-sharing";
 import { formatEventDateRange } from "@/mock-data/seed";
@@ -92,12 +91,7 @@ export default function PlanSummaryPage({ params }: { params: Promise<{ planId: 
 
       <div className="mt-6 flex justify-end gap-4">
         {canSubmit ? (
-          <Button
-            className="rounded-lg bg-primary text-primary-foreground"
-            disabled={plan.items.length === 0}
-            nativeButton={false}
-            render={<Link href={`/plans/${planId}/submit`}>Submit for Quotation</Link>}
-          />
+          <SubmitQuoteButton plan={plan} planId={planId} className="rounded-lg bg-primary text-primary-foreground" />
         ) : (
           <span className="text-sm text-muted-foreground">This plan has been sent for a quotation and can no longer be changed.</span>
         )}

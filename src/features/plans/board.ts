@@ -218,6 +218,33 @@ export function quoteBlocker(plan: Pick<BoardPlan, "subEvents" | "items" | "gene
   return null;
 }
 
+/** One thing that stops a plan being sent. `fix` is the function whose details form puts it right. */
+export interface QuoteIssue {
+  key: string;
+  text: string;
+  /** "general" for the main function, else a function's id; absent when there is no form for it. */
+  fix?: string;
+}
+
+/** Everything {@link quoteBlocker} objects to, one line each; empty exactly when it returns null. */
+export function quoteIssues(plan: Pick<BoardPlan, "subEvents" | "items" | "generalLabel" | "bundles">): QuoteIssue[] {
+  if (plan.items.length === 0) return [{ key: "items", text: "Add items to your plan first." }];
+  const issues: QuoteIssue[] = plan.bundles
+    .filter((b) => b.unavailableReason)
+    .map((b) => ({
+      key: `set-${b.groupId}`,
+      text: `"${b.name}" can't be sent as it stands: ${b.unavailableReason}. Remove it from your plan to send the rest.`,
+    }));
+  if (plan.subEvents.length === 0 || plan.items.some((it) => it.subEventIds.length === 0)) {
+    issues.push({ key: "general", text: `${planGroupLabel(plan)} needs a date, time and venue`, fix: "general" });
+  }
+  for (const se of plan.subEvents.filter((s) => !functionComplete(s))) {
+    const missing = [!se.eventDate && "a date", !se.startTime && "a time", !(se.venue?.trim() || se.venueId) && "a venue"];
+    issues.push({ key: se.id, text: `${se.name} needs ${missing.filter(Boolean).join(", ")}`, fix: se.id });
+  }
+  return issues;
+}
+
 /**
  * What a customer is told about a plan. The backend marks a plan QUOTED as soon as it raises a draft
  * quotation for the vendor to review, which is before the vendor has priced or sent anything, so both
