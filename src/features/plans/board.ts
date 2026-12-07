@@ -48,6 +48,8 @@ export interface BoardItem {
   productId: string;
   quantity: number;
   dimensions?: { length: number };
+  /** The length and width in feet an area item was asked for in. */
+  sides?: { length: number; width: number };
   rentalStart?: string;
   rentalEnd?: string;
   /** The days it is charged for, as the backend works them out (one when no dates are known yet). */
@@ -106,6 +108,7 @@ function boardItem(item: PlanItem, setGroups: Set<string>): BoardItem {
     productId: itemKey(item.productId, item.variantId),
     quantity: perUnit ? item.quantity : 1,
     dimensions: perUnit ? undefined : { length: item.quantity },
+    sides: item.lengthFt && item.widthFt ? { length: item.lengthFt, width: item.widthFt } : undefined,
     rentalStart: item.rentalStart,
     rentalEnd: item.rentalEnd,
     days: item.rentalDays,

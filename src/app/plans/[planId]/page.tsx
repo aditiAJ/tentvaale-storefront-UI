@@ -45,6 +45,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { ProductThumb } from "@/components/product-thumb";
 import { DateWheelPicker } from "@/components/date-wheel-picker";
 import { NumberStepper } from "@/components/number-stepper";
+import { SavedSides } from "@/features/catalog/components/AreaSides";
 import { TimeSelect, endTimeOk, formatClock } from "@/components/time-select";
 import { RentalTerms } from "@/components/rental-terms";
 import { Label } from "@/components/ui/label";
@@ -497,7 +498,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                   <span className="text-foreground">{product.name}</span>
                 </span>
                 <span className="text-muted-foreground">
-                  {item.dimensions ? `${item.dimensions.length} ${product.rateType === "SqFt" ? "sqft" : "ft"}` : `Qty ${item.quantity}`}
+                  {item.dimensions ? `${item.sides ? `${item.sides.length} × ${item.sides.width} ft = ` : ""}${item.dimensions.length} ${product.rateType === "SqFt" ? "sqft" : "ft"}` : `Qty ${item.quantity}`}
                 </span>
                 <span className="flex flex-col text-right">
                   <span className="font-serif text-base text-primary">{formatRupees(linePrice(item))}</span>
@@ -1600,9 +1601,17 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                                   )}
                                 </span>
                               </span>
-                              <span className="order-3 flex items-center gap-2 text-xs text-muted-foreground md:order-none">
+                              <span className="order-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:order-none">
                                 <NumberStepper id={`qty-${item.id}`} size="sm" aria-label={`${product.name} quantity`} value={lineQty(item)} max={product.availableQuantity !== undefined && product.availableQuantity > 0 && product.availableQuantity < 999 ? product.availableQuantity : undefined} onChange={(v) => void actions.setQuantity(item.id, v)} />
                                 {item.dimensions && (product.rateType === "SqFt" ? "sqft" : "ft")}
+                                {item.dimensions && product.rateType === "SqFt" ? (
+                                  <SavedSides
+                                    key={`${item.id}:${lineQty(item)}:${item.sides?.length}:${item.sides?.width}`}
+                                    saved={item.sides}
+                                    max={product.availableQuantity !== undefined && product.availableQuantity > 0 && product.availableQuantity < 999 ? product.availableQuantity : undefined}
+                                    onSave={(area, next) => void actions.setQuantity(item.id, area, next)}
+                                  />
+                                ) : null}
                               </span>
                               <span className="order-4 flex flex-col text-right md:order-none">
                                 <span className="font-serif text-lg text-primary">{formatRupees(linePrice(item))}</span>

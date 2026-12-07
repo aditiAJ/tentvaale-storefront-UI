@@ -111,6 +111,18 @@ export interface MiniBundleItem {
   maxOrderable: number;
 }
 
+/** Some of a set's items sold together at a discount of their own. */
+export interface MiniBundleCombination {
+  id: number;
+  name: string;
+  /** Positions in the set's item list. */
+  items: number[];
+  /** For one day before the discount, before any swap. */
+  price: Money;
+  discountPercent: number;
+  discountedPrice: Money;
+}
+
 export interface MiniBundleDetail {
   id: number;
   slug: string;
@@ -130,6 +142,7 @@ export interface MiniBundleDetail {
   discountPercent: number;
   /** The same after the discount. */
   discountedPrice: Money;
+  combinations?: MiniBundleCombination[];
 }
 
 export interface Dimensions {

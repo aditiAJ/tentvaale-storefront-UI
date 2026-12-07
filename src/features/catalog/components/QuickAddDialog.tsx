@@ -19,6 +19,7 @@ import { ProductThumb } from "@/components/product-thumb";
 import { formatMoney } from "@/lib/money";
 import { useMockStore } from "@/mock-data/store";
 import { useProduct } from "../hooks";
+import { AreaSides, NO_SIDES, areaOf, sidesFields } from "./AreaSides";
 import { quantityLabel, rateUnitLabel, stockLabel } from "../format";
 import type { ProductCard } from "../types";
 
@@ -38,6 +39,12 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
   const [qty, setQty] = useState(1);
   const [variantId, setVariantId] = useState<number | undefined>(undefined);
   const [showCreatePlan, setShowCreatePlan] = useState(false);
+  const [sides, setSides] = useState(NO_SIDES);
+  // The dialog stays mounted between cards, so one product's size must not carry to the next.
+  const close = () => {
+    setSides(NO_SIDES);
+    onClose();
+  };
 
   const plan = target.plan;
   const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[0];
@@ -48,21 +55,27 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
   // also be capped lower by its own coverage limit. None known (or none in stock) leaves the number free.
   const maxAmount = ceiling && ceiling > 0 ? (perArea && product?.maxCoverageSqft ? Math.min(ceiling, product.maxCoverageSqft) : ceiling) : undefined;
 
+  const byArea = product?.rateType === "SQFT";
+  const amount = maxAmount ? Math.min(qty, maxAmount) : qty;
+  const tooBig = byArea && maxAmount !== undefined && (areaOf(sides) ?? 0) > maxAmount;
+  const sizeFields = byArea ? sidesFields(sides, amount) : {};
+
   async function handleAdd() {
     if (!product || !plan) return;
     const saved = await actions.addItem({
       subEventId: target.subEventId,
       productId: product.id,
       variantId: variant?.id ?? null,
-      quantity: maxAmount ? Math.min(qty, maxAmount) : qty,
+      quantity: amount,
+      ...sizeFields,
     });
     if (!saved) return;
     toast.success(`Added ${product.name} to ${plan.name}`, { action: { label: "View plan", onClick: () => router.push(`/plans/${plan.id}`) } });
-    onClose();
+    close();
   }
 
   return (
-    <Dialog open={card !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={card !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent className="sm:max-w-md">
         {card && (
           <>
@@ -118,15 +131,34 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
                   </div>
                 )}
 
+                {byArea ? (
+                  <AreaSides
+                    value={sides}
+                    onChange={(next) => {
+                      setSides(next);
+                      const area = areaOf(next);
+                      if (area) setQty(area);
+                    }}
+                  />
+                ) : null}
                 <div className="flex items-center justify-between gap-3">
                   <Label>{quantityLabel(product.rateType)}</Label>
-                  <NumberStepper value={maxAmount ? Math.min(qty, maxAmount) : qty} onChange={setQty} max={maxAmount} aria-label={quantityLabel(product.rateType)} />
+                  <NumberStepper
+                    value={amount}
+                    onChange={(value) => {
+                      setQty(value);
+                      if (areaOf(sides) !== value) setSides(NO_SIDES);
+                    }}
+                    max={maxAmount}
+                    aria-label={quantityLabel(product.rateType)}
+                  />
                 </div>
+                {tooBig ? <p className="-mt-2 text-right text-xs text-destructive">That size is {areaOf(sides)} sq ft, more than you can order.</p> : null}
                 {maxAmount ? <p className="-mt-2 text-right text-xs text-muted-foreground">Most you can order: {stockLabel(maxAmount, product.rateType)}</p> : null}
 
                 <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2 text-sm">
                   <span className="text-muted-foreground">Estimated</span>
-                  <span className="font-serif text-lg text-primary">{rate ? formatMoney({ ...rate, amount: rate.amount * qty }) : "—"}</span>
+                  <span className="font-serif text-lg text-primary">{rate ? formatMoney({ ...rate, amount: rate.amount * amount }) : "—"}</span>
                 </div>
               </div>
             )}
@@ -135,7 +167,7 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
               <DialogFooter>
                 <Button variant="outline" nativeButton={false} render={<Link href={`/catalog/${card.slug}`}>View details</Link>} />
                 {plan ? (
-                  <Button className="gap-1.5" onClick={handleAdd}>
+                  <Button className="gap-1.5" onClick={handleAdd} disabled={tooBig}>
                     <Plus className="size-4" /> Add to plan
                   </Button>
                 ) : (
@@ -160,10 +192,11 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
             await apiAddItem(newPlan.id, {
               productId: product.id,
               variantId: variant?.id ?? null,
-              quantity: qty,
+              quantity: amount,
+              ...sizeFields,
             });
             toast.success(`Created "${newPlan.name}" and added ${product.name}!`);
-            onClose();
+            close();
             router.push(`/plans/${newPlan.id}`);
           }}
         />

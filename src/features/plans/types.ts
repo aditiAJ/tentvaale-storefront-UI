@@ -56,6 +56,9 @@ export interface PlanItem {
   productName: string;
   /** Units for a per-unit product; square or running feet for an area or length product. */
   quantity: number;
+  /** The sides an area item was typed with, when it was. */
+  lengthFt?: number | null;
+  widthFt?: number | null;
   rentalDays: number;
   rentalStart?: string;
   rentalEnd?: string;
@@ -214,6 +217,9 @@ export interface AddItemInput {
   rentalEnd?: string;
   /** The customer's own number of days; without dates or this, days come from the functions' dates. */
   rentalDays?: number;
+  /** For an area item: both or neither, and they must make the quantity. */
+  lengthFt?: number;
+  widthFt?: number;
 }
 
 export interface UpdateItemInput {
@@ -223,6 +229,8 @@ export interface UpdateItemInput {
   rentalStart?: string;
   rentalEnd?: string;
   rentalDays?: number;
+  lengthFt?: number;
+  widthFt?: number;
 }
 
 export interface BundleSwapInput {
@@ -241,6 +249,8 @@ export interface AddMiniBundleInput {
   rentalStart?: string;
   rentalEnd?: string;
   swaps?: BundleSwapInput[];
+  /** Left out for the full set. */
+  combinationId?: number;
 }
 
 /** A change to a whole set; what is left out stays. An empty list of functions means the whole event. */

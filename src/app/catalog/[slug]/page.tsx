@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/money";
 import { useRecentlyViewed } from "@/lib/recently-viewed";
 import { useMockStore } from "@/mock-data/store";
 import { useProduct } from "@/features/catalog/hooks";
+import { AreaSides, NO_SIDES, areaOf, sidesFields } from "@/features/catalog/components/AreaSides";
 import { quantityLabel, rateUnitLabel, stockLabel } from "@/features/catalog/format";
 import { ProductRail } from "@/features/catalog/components/ProductRail";
 import { planProductId, registerDetail } from "@/features/catalog/plan-bridge";
@@ -87,6 +88,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
   const [quantity, setQuantity] = useState(1);
   const [length, setLength] = useState(10);
+  const [sides, setSides] = useState(NO_SIDES);
   const [variantId, setVariantId] = useState<number | undefined>(undefined);
   const [addedTo, setAddedTo] = useState<{ planId: string; planName: string; quantity: number } | null>(null);
   const [activeImage, setActiveImage] = useState(0);
@@ -134,6 +136,11 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const ceiling = product.maxCoverageSqft && needsDimensions ? Math.min(stock, product.maxCoverageSqft) : stock;
   // A number typed, or left over from another option, never stays above what can be ordered.
   const amount = needsDimensions ? Math.min(length, Math.max(ceiling, 1)) : Math.min(quantity, Math.max(stock, 1));
+  // An area item can be asked for as length × width, which the quotation then shows.
+  const byArea = product.rateType === "SQFT";
+  const tooBig = byArea && ceiling > 0 && (areaOf(sides) ?? 0) > ceiling;
+  const sizeFields = byArea ? sidesFields(sides, amount) : {};
+  const sizeText = sizeFields.lengthFt ? `${sizeFields.lengthFt} × ${sizeFields.widthFt} ft = ` : "";
   const wishlisted = wishlist.includes(planProductId(product.id));
   const size = sizeOf(product);
   const rows: [string, string][] = [
@@ -157,6 +164,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       productId: product.id,
       variantId: variant?.id ?? null,
       quantity: amount,
+      ...sizeFields,
     });
     if (saved) setAddedTo({ planId: target.planId, planName: saved.name, quantity: amount });
   }
@@ -320,10 +328,32 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
           {needsDimensions ? (
             <div className="flex flex-col gap-2 border-t border-border pt-4">
+              {byArea ? (
+                <>
+                  <p className="text-sm text-foreground">Size you need, or just the total area</p>
+                  <AreaSides
+                    value={sides}
+                    onChange={(next) => {
+                      setSides(next);
+                      const area = areaOf(next);
+                      if (area) setLength(area);
+                    }}
+                  />
+                </>
+              ) : null}
               <div className="flex items-center justify-between">
                 <span className="text-sm text-foreground">{quantityLabel(product.rateType)}</span>
-                <NumberStepper value={amount} onChange={setLength} max={Math.max(ceiling, 1)} aria-label={quantityLabel(product.rateType)} />
+                <NumberStepper
+                  value={amount}
+                  onChange={(value) => {
+                    setLength(value);
+                    if (areaOf(sides) !== value) setSides(NO_SIDES);
+                  }}
+                  max={Math.max(ceiling, 1)}
+                  aria-label={quantityLabel(product.rateType)}
+                />
               </div>
+              {tooBig ? <p className="text-xs text-destructive">That size is {areaOf(sides)} sq ft, more than you can order.</p> : null}
               {ceiling > 0 && <p className="text-xs text-muted-foreground">Most you can order: {stockLabel(ceiling, product.rateType)}.</p>}
             </div>
           ) : (
@@ -350,7 +380,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           {currentAccount ? (
             <>
               <PlanTargetFields target={target} className="grid grid-cols-2 gap-3" onCreatePlan={() => setShowCreatePlan(true)} />
-              <Button size="lg" className="w-full" onClick={handleAdd} disabled={actions.saving}>
+              <Button size="lg" className="w-full" onClick={handleAdd} disabled={actions.saving || tooBig}>
                 {target.planId ? "Add to Plan" : "Create Plan & Add"}
               </Button>
             </>
@@ -400,6 +430,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
               productId: product.id,
               variantId: variant?.id ?? null,
               quantity: amount,
+              ...sizeFields,
             });
             setAddedTo({ planId: newPlan.id, planName: newPlan.name, quantity: amount });
             toast.success(`Created "${newPlan.name}" and added ${product.name}!`);
@@ -429,7 +460,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4 text-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">{quantityLabel(product.rateType)}</span>
-                <span className="text-foreground">{addedTo.quantity}</span>
+                <span className="text-foreground">{sizeText}{addedTo.quantity}</span>
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">Destination plan</span>

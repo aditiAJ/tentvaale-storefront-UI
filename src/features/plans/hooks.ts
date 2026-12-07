@@ -197,12 +197,12 @@ export function usePlanActions(planId: string) {
       },
 
       /** For an area or length product `quantity` is the square or running feet. */
-      setQuantity: (itemId: string, quantity: number) => {
+      setQuantity: (itemId: string, quantity: number, sides?: { lengthFt: number; widthFt: number }) => {
         const item = findItem(current(), itemId);
         if (!item) return Promise.resolve(undefined);
         return run(
-          () => apiUpdateItem(planId, itemId, { subEventIds: item.subEventIds, quantity, rentalStart: item.rentalStart, rentalEnd: item.rentalEnd }),
-          (plan) => withItem(plan, itemId, (it) => ({ ...it, quantity })),
+          () => apiUpdateItem(planId, itemId, { subEventIds: item.subEventIds, quantity, rentalStart: item.rentalStart, rentalEnd: item.rentalEnd, ...sides }),
+          (plan) => withItem(plan, itemId, (it) => ({ ...it, quantity, lengthFt: sides?.lengthFt, widthFt: sides?.widthFt })),
         );
       },
 
