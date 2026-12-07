@@ -27,6 +27,7 @@ import { ProductRail } from "@/features/catalog/components/ProductRail";
 import { planProductId, registerDetail } from "@/features/catalog/plan-bridge";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addItem as apiAddItem } from "@/features/plans/api";
+import { ColourPicker } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import type { ProductCard, ProductDetail } from "@/features/catalog/types";
@@ -88,6 +89,9 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [quantity, setQuantity] = useState(1);
   const [length, setLength] = useState(10);
   const [variantId, setVariantId] = useState<number | undefined>(undefined);
+  // A paintable product: nothing is chosen until the customer picks.
+  const [colourId, setColourId] = useState<number | undefined>(undefined);
+  const [colourMissing, setColourMissing] = useState(false);
   const [addedTo, setAddedTo] = useState<{ planId: string; planName: string; quantity: number } | null>(null);
   const [activeImage, setActiveImage] = useState(0);
   const [showCreatePlan, setShowCreatePlan] = useState(false);
@@ -147,6 +151,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       router.push("/signup");
       return;
     }
+    // A paintable product needs its colour before anything else happens.
+    if (product?.paint && colourId === undefined) {
+      setColourMissing(true);
+      toast.error("Choose a colour first");
+      return;
+    }
     if (!target.planId) {
       setShowCreatePlan(true);
       return;
@@ -156,6 +166,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       subEventId: target.subEventId,
       productId: product.id,
       variantId: variant?.id ?? null,
+      colourId: product.paint ? colourId : undefined,
       quantity: amount,
     });
     if (saved) setAddedTo({ planId: target.planId, planName: saved.name, quantity: amount });
@@ -318,6 +329,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             </div>
           )}
 
+          {product.paint ? (
+            <div className="border-t border-border pt-4">
+              <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} missing={colourMissing} />
+            </div>
+          ) : null}
+
           {needsDimensions ? (
             <div className="flex flex-col gap-2 border-t border-border pt-4">
               <div className="flex items-center justify-between">
@@ -399,6 +416,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             await apiAddItem(newPlan.id, {
               productId: product.id,
               variantId: variant?.id ?? null,
+              colourId: product.paint ? colourId : undefined,
               quantity: amount,
             });
             setAddedTo({ planId: newPlan.id, planName: newPlan.name, quantity: amount });

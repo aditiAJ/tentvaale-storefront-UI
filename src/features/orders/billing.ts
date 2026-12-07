@@ -62,6 +62,8 @@ export interface DocumentBody {
   lines?: { description: string; remark?: string; quantity: number; unit?: string; contents?: string; rateType?: string | null; days: number; amount: number }[];
   itemsTotal?: number;
   discounts?: number;
+  /** Repaint charges: their own figure, with no GST. */
+  repaintCharges?: number;
   delivery?: number;
   tax?: { rate: number; taxableAmount: number; cgst: number; sgst: number; igst: number; intraState: boolean };
   total?: number;

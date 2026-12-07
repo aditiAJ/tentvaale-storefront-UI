@@ -52,6 +52,7 @@ import { cn } from "@/lib/utils";
 import { ApiError } from "@/services/api-client";
 import { useRequireAccount } from "@/features/auth";
 import { ItemPicker, type PickedLine } from "@/features/plans/components/ItemPicker";
+import { RepaintLine } from "@/features/paint/Paint";
 import { SubmitQuoteButton } from "@/features/plans/components/SubmitQuoteButton";
 import { PlanSetCard, daysLabel, readSet } from "@/features/plans/components/PlanSetCard";
 import { PLAN_STATUS_LABEL, functionComplete, planGroupLabel, quoteBlocker, lineAmount, serves, type BoardItem, type BoardProduct, type BoardSubEvent } from "@/features/plans/board";
@@ -203,6 +204,10 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
   function linePrice(item: PlanItem) {
     // Nothing of a set that cannot be sold as it stands is counted.
     if (item.setGroupId && plan!.bundles.some((b) => b.groupId === item.setGroupId && b.unavailableReason)) return 0;
+    // The repaint charge is its own figure on the line, but part of what the function and the plan come to.
+    return rentalPrice(item) + (item.paint?.amount ?? 0);
+  }
+  function rentalPrice(item: PlanItem) {
     const product = productById.get(item.productId);
     return product ? lineAmount(item, product.basePrice) : 0;
   }
@@ -500,11 +505,12 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                   {item.dimensions ? `${item.dimensions.length} ${product.rateType === "SqFt" ? "sqft" : "ft"}` : `Qty ${item.quantity}`}
                 </span>
                 <span className="flex flex-col text-right">
-                  <span className="font-serif text-base text-primary">{formatRupees(linePrice(item))}</span>
+                  <span className="font-serif text-base text-primary">{formatRupees(rentalPrice(item))}</span>
                   <span className="text-xs text-muted-foreground">
                     {unitRateLabel(product)}
                     {item.days > 1 ? ` × ${item.days} days` : ""}
                   </span>
+                  {item.paint ? <RepaintLine paint={item.paint} message={false} className="mt-0.5 flex flex-col items-end" /> : null}
                 </span>
               </div>
             );
@@ -897,7 +903,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
   // Saves what was ticked in the picker, one line after another; the first refusal stops it.
   async function addPicked(lines: PickedLine[]): Promise<boolean> {
     for (const line of lines) {
-      const saved = await actions.addItem({ subEventId: activeTab, productId: line.productId, variantId: line.variantId, quantity: line.quantity });
+      const saved = await actions.addItem({ subEventId: activeTab, productId: line.productId, variantId: line.variantId, colourId: line.colourId, quantity: line.quantity });
       if (!saved) return false;
     }
     nudges.markAdded(suggestionScope, pickerFor!.key);
@@ -1593,6 +1599,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                                     {product.subcategory ?? product.category} · {unitRateLabel(product)}
                                     {!product.available && " · No longer available"}
                                   </span>
+                                  {item.paint ? <RepaintLine paint={item.paint} amount={false} /> : null}
                                   {sharedWith && (
                                     <span className="flex w-fit items-center gap-1 rounded-sm bg-primary/10 px-2 py-0.5 text-[10px] text-primary">
                                       <Repeat className="size-3" /> {sharedWith}
@@ -1605,8 +1612,9 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                                 {item.dimensions && (product.rateType === "SqFt" ? "sqft" : "ft")}
                               </span>
                               <span className="order-4 flex flex-col text-right md:order-none">
-                                <span className="font-serif text-lg text-primary">{formatRupees(linePrice(item))}</span>
+                                <span className="font-serif text-lg text-primary">{formatRupees(rentalPrice(item))}</span>
                                 {item.days > 1 && <span className="text-[11px] text-muted-foreground">for {item.days} days</span>}
+                                {item.paint ? <span className="text-[11px] text-muted-foreground">+ {formatRupees(item.paint.amount)} repaint</span> : null}
                               </span>
                               <span className="justify-self-end">{renderItemMenu(item)}</span>
                             </li>

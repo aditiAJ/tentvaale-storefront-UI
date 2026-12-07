@@ -2,6 +2,8 @@ import type { CustomerQuotation, QuotationStage } from "@/features/quotations/ty
 import { apiFetch } from "@/services/api-client";
 import type { DocFunction, QuotationDoc } from "./QuotationDocument";
 import { describeContents } from "../setContents";
+import { repaintMessage } from "@/features/paint/Paint";
+import { formatRupees } from "@/mock-data/seed";
 import { loadImageData, loadMarkData, loadQrCodes } from "./pdfAssets";
 
 const amount = (money: { amount: number | string } | null | undefined) => Number(money?.amount ?? 0);
@@ -54,6 +56,9 @@ export async function buildQuotationDoc(
       name,
       variant,
       remark: line.remark ?? null,
+      paint: line.paint
+        ? `Colour: ${line.paint.colour} (${formatRupees(line.paint.amount)} on this line). ${repaintMessage(line.paint.rate)}`
+        : null,
       contents: line.contents ? describeContents(line.contents) : null,
       section: line.bundleSection ?? null,
       quantity: line.quantity,
@@ -112,6 +117,7 @@ export async function buildQuotationDoc(
     bundleDiscounts: (q.bundleDiscounts ?? []).map((d) => ({ label: `${d.name} (${d.percent}% off)`, amount: amount(d.amount) })),
     discount: amount(q.discountAmount),
     discountLabel: q.discountPercent != null ? `Discount (${q.discountPercent}%)` : "Discount",
+    repaint: q.repaintAmount ? amount(q.repaintAmount) : 0,
     taxable: tax ? amount(tax.taxableAmount) : null,
     taxes: !tax
       ? []

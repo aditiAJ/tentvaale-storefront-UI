@@ -69,7 +69,8 @@ export default function WishlistPage() {
         toggleWishlist(key);
         moved += 1;
       } catch (error) {
-        refused.push(`${name}: ${error instanceof ApiError ? error.message : "could not be added"}`);
+        const reason = error instanceof ApiError ? error.message : "could not be added";
+        refused.push(`${name}: ${reason}${reason.startsWith("Choose a colour") ? " (open the product to choose one)" : ""}`);
       }
     }
     void queryClient.invalidateQueries({ queryKey: planKeys.all });

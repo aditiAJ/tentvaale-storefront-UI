@@ -33,6 +33,7 @@ export interface QuotationLine {
   bundleName?: string;
   /** The bundle section the line came from ("Entry Gate"). */
   bundleSection?: string | null;
+  paint?: import("@/features/paint/types").LinePaint | null;
   /** What the quotation document groups and pictures the line by; absent on a quotation written before they were kept. */
   categoryName?: string | null;
   imageUrl?: string | null;
@@ -136,6 +137,8 @@ export interface CustomerQuotation {
   totalAmount?: Money;
   securityDeposit?: Money;
   lines: QuotationLine[];
+  /** Repaint charges together; no GST, so not part of the taxable amount. */
+  repaintAmount?: Money;
   changeRequestNote?: string;
   rejectionReason?: string;
   orderId?: string;

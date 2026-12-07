@@ -67,6 +67,8 @@ export interface PlanItem {
   bundleDiscountPercent?: number;
   /** The bundle section it came from ("Entry Gate"). */
   bundleSection?: string;
+  /** A paintable line's colour and repaint charge at today's rate. */
+  paint?: import("@/features/paint/types").LinePaint | null;
 }
 
 /** A bundle on the plan, priced from its items as they are now. */
@@ -209,6 +211,8 @@ export interface AddItemInput {
   subEventIds?: string[];
   productId: number;
   variantId?: number | null;
+  /** Required for a paintable product. */
+  colourId?: number | null;
   quantity: number;
   rentalStart?: string;
   rentalEnd?: string;

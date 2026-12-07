@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addItem as apiAddItem } from "@/features/plans/api";
+import { ColourPicker } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,6 +39,15 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
   const [qty, setQty] = useState(1);
   const [variantId, setVariantId] = useState<number | undefined>(undefined);
   const [showCreatePlan, setShowCreatePlan] = useState(false);
+  const [colourId, setColourId] = useState<number | undefined>(undefined);
+  const [colourMissing, setColourMissing] = useState(false);
+  // Kept by product: a colour picked for one card never carries over to the next.
+  const [colourFor, setColourFor] = useState(card?.id);
+  if (colourFor !== card?.id) {
+    setColourFor(card?.id);
+    setColourId(undefined);
+    setColourMissing(false);
+  }
 
   const plan = target.plan;
   const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[0];
@@ -48,12 +58,23 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
   // also be capped lower by its own coverage limit. None known (or none in stock) leaves the number free.
   const maxAmount = ceiling && ceiling > 0 ? (perArea && product?.maxCoverageSqft ? Math.min(ceiling, product.maxCoverageSqft) : ceiling) : undefined;
 
+  // The chosen colour's charge for this quantity, shown beside the rental estimate.
+  const repaintRate = product?.paint?.colours.find((c) => c.colourId === colourId)?.repaintRate;
+
+  /** True when a paintable product still has no colour: says so, and nothing is added. */
+  function needsColour() {
+    if (!product?.paint || colourId !== undefined) return false;
+    setColourMissing(true);
+    return true;
+  }
+
   async function handleAdd() {
-    if (!product || !plan) return;
+    if (!product || !plan || needsColour()) return;
     const saved = await actions.addItem({
       subEventId: target.subEventId,
       productId: product.id,
       variantId: variant?.id ?? null,
+      colourId: product.paint ? colourId : undefined,
       quantity: maxAmount ? Math.min(qty, maxAmount) : qty,
     });
     if (!saved) return;
@@ -118,6 +139,8 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
                   </div>
                 )}
 
+                {product.paint ? <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} missing={colourMissing} compact /> : null}
+
                 <div className="flex items-center justify-between gap-3">
                   <Label>{quantityLabel(product.rateType)}</Label>
                   <NumberStepper value={maxAmount ? Math.min(qty, maxAmount) : qty} onChange={setQty} max={maxAmount} aria-label={quantityLabel(product.rateType)} />
@@ -126,7 +149,10 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
 
                 <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2 text-sm">
                   <span className="text-muted-foreground">Estimated</span>
-                  <span className="font-serif text-lg text-primary">{rate ? formatMoney({ ...rate, amount: rate.amount * qty }) : "—"}</span>
+                  <span className="flex flex-col items-end">
+                    <span className="font-serif text-lg text-primary">{rate ? formatMoney({ ...rate, amount: rate.amount * qty }) : "—"}</span>
+                    {rate && repaintRate ? <span className="text-xs text-muted-foreground">+ {formatMoney({ ...rate, amount: repaintRate * qty })} repaint</span> : null}
+                  </span>
                 </div>
               </div>
             )}
@@ -139,7 +165,7 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
                     <Plus className="size-4" /> Add to plan
                   </Button>
                 ) : (
-                  <Button className="gap-1.5" onClick={() => setShowCreatePlan(true)}>
+                  <Button className="gap-1.5" onClick={() => (needsColour() ? null : setShowCreatePlan(true))}>
                     <Plus className="size-4" /> Create plan & add
                   </Button>
                 )}
@@ -160,6 +186,7 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
             await apiAddItem(newPlan.id, {
               productId: product.id,
               variantId: variant?.id ?? null,
+              colourId: product.paint ? colourId : undefined,
               quantity: qty,
             });
             toast.success(`Created "${newPlan.name}" and added ${product.name}!`);

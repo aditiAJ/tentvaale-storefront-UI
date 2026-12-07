@@ -1,5 +1,6 @@
 "use client";
 
+import { RepaintLine } from "@/features/paint/Paint";
 import { POLICY_LABEL, taxLines } from "@/features/quotations/tax";
 import { use, useState } from "react";
 import Link from "next/link";
@@ -199,6 +200,7 @@ function QuotationView({ quotation, requestId }: { quotation: CustomerQuotation;
               discountPercent={quotation.discountPercent}
               bundleDiscounts={quotation.bundleDiscounts}
               tax={quotation.tax}
+              repaint={quotation.repaintAmount}
               depositWaiver={quotation.depositWaiver}
               policies={quotation.policies}
               total={quotation.totalAmount}
@@ -329,6 +331,7 @@ function LineTable({ lines }: { lines: QuotationLine[] }) {
             {line.bundleSection ? <span className="block text-xs text-primary">{line.bundleSection}</span> : null}
             {line.contents ? <span className="block text-xs text-muted-foreground">Includes {describeContents(line.contents)}</span> : null}
             {line.remark ? <span className="block text-xs italic text-muted-foreground">{line.remark}</span> : null}
+            {line.paint ? <RepaintLine paint={line.paint} /> : null}
           </span>
           <span className="text-muted-foreground tabular-nums md:text-right">
             <span className="md:hidden">Qty </span>
@@ -362,9 +365,12 @@ function Totals({
   deposit,
   bundleDiscounts,
   tax,
+  repaint,
   depositWaiver,
   policies,
 }: {
+  /** Repaint charges together: on top of the items, never discounted, no GST. */
+  repaint?: Money;
   subtotal?: Money;
   delivery?: Money;
   transportation?: Money;
@@ -397,6 +403,7 @@ function Totals({
       {(bundleDiscounts ?? []).map((bundle, i) => row(`${bundle.name} (${bundle.percent}% off)`, bundle.amount, true, `${bundle.name}-${i}`))}
       {discount && discount.amount > 0 && row(discountPercent != null ? `Discount (${discountPercent}%)` : "Discount", discount, true)}
       {taxLines(tax).map((line) => row(line.label, line.value))}
+      {repaint && repaint.amount > 0 && row("Repaint charges (no GST)", repaint)}
       {delivery && delivery.amount > 0 && row("Delivery", delivery)}
       {transportation && transportation.amount > 0 && row("Transportation", transportation)}
       {installation && installation.amount > 0 && row("Installation", installation)}
