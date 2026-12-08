@@ -201,6 +201,7 @@ function QuotationView({ quotation, requestId }: { quotation: CustomerQuotation;
               bundleDiscounts={quotation.bundleDiscounts}
               tax={quotation.tax}
               repaint={quotation.repaintAmount}
+              roundOff={quotation.roundOffAmount}
               depositWaiver={quotation.depositWaiver}
               policies={quotation.policies}
               total={quotation.totalAmount}
@@ -366,11 +367,14 @@ function Totals({
   bundleDiscounts,
   tax,
   repaint,
+  roundOff,
   depositWaiver,
   policies,
 }: {
   /** Repaint charges together: on top of the items, never discounted, no GST. */
   repaint?: Money;
+  /** What made the total a whole rupee; may be negative. */
+  roundOff?: Money;
   subtotal?: Money;
   delivery?: Money;
   transportation?: Money;
@@ -408,6 +412,15 @@ function Totals({
       {transportation && transportation.amount > 0 && row("Transportation", transportation)}
       {installation && installation.amount > 0 && row("Installation", installation)}
       {heldDeposit && row("Security deposit (refundable)", deposit)}
+      {roundOff && roundOff.amount !== 0 && (
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="text-muted-foreground">Round off</span>
+          <span className="text-foreground tabular-nums">
+            {roundOff.amount > 0 ? "+" : "−"}
+            {formatMoney({ ...roundOff, amount: Math.abs(roundOff.amount) })}
+          </span>
+        </div>
+      )}
       <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
         <span className="text-sm font-medium text-foreground">Total</span>
         <span className="font-serif text-3xl text-primary tabular-nums">
