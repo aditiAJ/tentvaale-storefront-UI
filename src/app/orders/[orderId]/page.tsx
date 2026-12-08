@@ -1,5 +1,6 @@
 "use client";
 
+import { RepaintLine } from "@/features/paint/Paint";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -118,6 +119,11 @@ function OrderView({ order, justPlaced }: { order: Order; justPlaced: boolean })
             {heldDeposit > 0 && <Row label="Security deposit (refundable)" value={formatMoney(order.securityDeposit)} />}
             <Row label="Order total" value={formatMoney({ ...order.totalAmount, amount: order.totalAmount.amount + heldDeposit })} strong />
             <Row label="Balance owed" value={formatMoney(order.balanceOwed)} />
+            {(order.repaintCredited?.amount ?? 0) > 0 && (
+              <p className="text-xs leading-5 text-primary">
+                We have credited you {formatMoney(order.repaintCredited)} of repaint charges.
+              </p>
+            )}
             <p className="text-xs leading-5 text-muted-foreground">
               Balance is the total less any credit we have given you and the payments we have received and confirmed.
             </p>
@@ -333,6 +339,13 @@ function Items({ order }: { order: Order }) {
               {line.productName}
               {line.contents ? <span className="block text-xs text-muted-foreground">Includes {describeContents(line.contents)}</span> : null}
               {line.remark ? <span className="block text-xs italic text-muted-foreground">{line.remark}</span> : null}
+              {/* Once units are found already painted or are never sent, what happened replaces the promise. */}
+              {line.paint ? <RepaintLine paint={line.paint} message={!line.repaintNotDue} /> : null}
+              {line.paint && line.repaintNotDue ? (
+                <span className="block text-xs text-primary">
+                  Repaint charge waived for {line.repaintNotDue} of {line.quantity} unit{line.quantity === 1 ? "" : "s"}
+                </span>
+              ) : null}
             </span>
             <span className="text-muted-foreground">
               {line.contents ? setsLabel(line.quantity) : measuredQuantity(line.quantity, line.rateType)} × {line.rentalDays} day{line.rentalDays === 1 ? "" : "s"}

@@ -60,6 +60,8 @@ export interface BoardItem {
   bundleGroupId?: string;
   bundleName?: string;
   bundleSection?: string;
+  /** A paintable line's colour and repaint charge: its own figure, on top of the rental. */
+  paint?: import("@/features/paint/types").LinePaint | null;
 }
 
 export type BoardDecision = "Shared" | "Dedicated";
@@ -116,6 +118,7 @@ function boardItem(item: PlanItem, setGroups: Set<string>): BoardItem {
     bundleGroupId: item.bundleGroupId,
     bundleName: item.bundleName,
     bundleSection: item.bundleSection,
+    paint: item.paint,
   };
 }
 

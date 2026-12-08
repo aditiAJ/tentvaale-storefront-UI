@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
+import { toast } from "sonner";
+import { ColourPicker } from "@/features/paint/Paint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumberStepper } from "@/components/number-stepper";
@@ -25,11 +27,18 @@ export interface PickerPrompt {
 export interface PickedLine {
   productId: number;
   variantId: number | null;
+  /** The colour of a paintable product. */
+  colourId?: number;
   quantity: number;
 }
 
 interface Selected {
   quantity: number;
+  colourId?: number;
+  /** Set once the product's details say it is paintable. */
+  paintable?: boolean;
+  /** Set when adding was tried without a colour. */
+  colourMissing?: boolean;
   /** undefined until the product's options have loaded (a product with options must have one chosen). */
   variantId?: number;
 }
@@ -95,8 +104,18 @@ function PickerBody({ prompt, targetLabel, onClose, onAdd }: { prompt: PickerPro
   }
 
   async function add() {
+    const uncoloured = ids.filter((id) => selection[id].paintable && selection[id].colourId === undefined);
+    if (uncoloured.length > 0) {
+      setSelection((s) => {
+        const next = { ...s };
+        for (const id of uncoloured) next[id] = { ...next[id], colourMissing: true };
+        return next;
+      });
+      toast.error("Choose a colour for each paintable item");
+      return;
+    }
     setAdding(true);
-    const ok = await onAdd(ids.map((id) => ({ productId: id, variantId: selection[id].variantId ?? null, quantity: selection[id].quantity })));
+    const ok = await onAdd(ids.map((id) => ({ productId: id, variantId: selection[id].variantId ?? null, colourId: selection[id].colourId, quantity: selection[id].quantity })));
     setAdding(false);
     if (ok) onClose();
   }
@@ -173,6 +192,11 @@ function PickerRow({ card, selected, onToggle, onChange }: { card: ProductCard; 
     if (selected && variants.length > 0 && variantId === undefined) onChange({ variantId: variants[0].id });
   }, [selected, variants, variantId, onChange]);
 
+  const paint = detail.data?.paint;
+  useEffect(() => {
+    if (selected && paint && !selected.paintable) onChange({ paintable: true });
+  }, [selected, paint, onChange]);
+
   return (
     <div className={cn("flex w-full flex-col gap-2 border-b border-border p-4 transition-colors", selected ? "bg-primary/5" : "hover:bg-secondary")}>
       <div className="flex items-center gap-3">
@@ -206,6 +230,9 @@ function PickerRow({ card, selected, onToggle, onChange }: { card: ProductCard; 
           </SelectContent>
         </Select>
       )}
+      {selected && paint ? (
+        <ColourPicker paint={paint} value={selected.colourId} onChange={(colourId) => onChange({ colourId })} missing={selected.colourMissing} compact />
+      ) : null}
       {selected && card.rateType !== "QTY" && <p className="text-[11px] text-muted-foreground">{quantityLabel(card.rateType)}</p>}
     </div>
   );

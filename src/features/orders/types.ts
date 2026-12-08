@@ -30,6 +30,9 @@ export interface OrderSummary {
 }
 
 export interface OrderLine {
+  paint?: import("@/features/paint/types").LinePaint | null;
+  /** Units of the line whose repaint charge is not due: already the colour, or never sent. */
+  repaintNotDue?: number;
   /** Left out for a one-time line, which is not a catalogue product. */
   productId?: number | null;
   variantId?: number | null;
@@ -75,6 +78,8 @@ export interface Order extends Omit<OrderSummary, "itemCount"> {
   cancellationReason?: string;
   lines: OrderLine[];
   movements: OrderMovement[];
+  /** Repaint charge credited back so far. */
+  repaintCredited?: Money;
   /** Absent when the order has no security deposit. */
   deposit?: OrderDeposit;
 }

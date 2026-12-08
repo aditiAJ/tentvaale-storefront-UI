@@ -184,6 +184,8 @@ export interface Variant {
 }
 
 export interface ProductDetail {
+  /** The colours it can be had in, for a paintable product only. */
+  paint?: import("@/features/paint/types").PaintOptions | null;
   id: number;
   slug: string;
   name: string;

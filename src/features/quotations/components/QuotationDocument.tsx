@@ -40,6 +40,8 @@ export interface DocLine {
   remark?: string | null;
   /** For a Mini Bundle's one row, what its sets hold; its quantity is then the number of sets. */
   contents?: string | null;
+  /** A paintable line's colour, repaint charge and the waiver, as one sentence; null for every other line. */
+  paint?: string | null;
   /** The bundle section the line came from; null when none. */
   section?: string | null;
   quantity: number;
@@ -98,6 +100,10 @@ export interface QuotationDoc {
   discount: number;
   /** "Discount (10%)" for a percentage discount, "Discount" for a flat one. */
   discountLabel?: string;
+  /** Repaint charges together: on top of the items, never discounted, no GST. */
+  repaint?: number;
+  /** What made the total a whole rupee, already inside it; may be negative. */
+  roundOff?: number;
   taxable: number | null;
   taxes: { label: string; amount: number }[];
   delivery: number;
@@ -531,6 +537,7 @@ export function QuotationDocument({ doc, theme }: { doc: QuotationDoc; theme: Do
             {l.section ? <Text style={[s.gold, { fontSize: 7.5, marginTop: 1 }]}>{l.section}</Text> : null}
             {l.contents ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>Includes: {l.contents}</Text> : null}
             {l.remark ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>{l.remark}</Text> : null}
+            {l.paint ? <Text style={[s.muted, { fontSize: 7.5, marginTop: 1 }]}>{l.paint}</Text> : null}
           </View>
           <View style={{ width: 52, alignItems: "center" }}>
             <Text style={s.cellCenter}>{l.quantity}</Text>
@@ -574,7 +581,7 @@ export function QuotationDocument({ doc, theme }: { doc: QuotationDoc; theme: Do
   const rowHeight = (l: DocLine) =>
     16 +
     12 * Math.max(1, textLines(l.name, 42)) +
-    10 * (textLines(l.variant, 50) + textLines(l.contents ? `Includes: ${l.contents}` : null, 50) + textLines(l.remark, 50)) + (l.section ? 10 : 0);
+    10 * (textLines(l.variant, 50) + textLines(l.contents ? `Includes: ${l.contents}` : null, 50) + textLines(l.remark, 50) + textLines(l.paint, 50)) + (l.section ? 10 : 0);
   const detailHeight = (f: DocFunction) =>
     byCategory(f).reduce(
       (sum, [, lines]) => sum + 34 + 21 + 28 + lines.reduce((rows, l) => rows + rowHeight(l), 0),
@@ -712,9 +719,11 @@ export function QuotationDocument({ doc, theme }: { doc: QuotationDoc; theme: Do
               {doc.taxes.map((t) => (
                 <Row key={t.label} s={s} label={t.label} value={number(t.amount)} />
               ))}
+              {doc.repaint ? <Row s={s} label="Repaint Charges (no GST)" value={number(doc.repaint)} /> : null}
               {doc.delivery > 0 ? <Row s={s} label="Delivery" value={number(doc.delivery)} /> : null}
               {doc.transportation > 0 ? <Row s={s} label="Transportation" value={number(doc.transportation)} /> : null}
               {doc.installation > 0 ? <Row s={s} label="Installation" value={number(doc.installation)} /> : null}
+              {doc.roundOff ? <Row s={s} label="Round Off" value={`${doc.roundOff > 0 ? "+" : "−"} ${number(Math.abs(doc.roundOff))}`} /> : null}
               <View style={{ borderTopWidth: 1, borderTopColor: c.border, marginTop: 4, paddingTop: 4 }}>
                 <Row s={s} label={doc.deposit.label} value={number(doc.deposit.amount)} />
               </View>
@@ -966,9 +975,11 @@ export function QuotationDocument({ doc, theme }: { doc: QuotationDoc; theme: Do
                   {doc.taxes.map((t) => (
                     <Row key={t.label} s={s} label={t.label} value={rupees(t.amount)} />
                   ))}
+                  {doc.repaint ? <Row s={s} label="Repaint Charges (no GST)" value={rupees(doc.repaint)} /> : null}
                   {doc.delivery > 0 ? <Row s={s} label="Delivery" value={rupees(doc.delivery)} /> : null}
                   {doc.transportation > 0 ? <Row s={s} label="Transportation" value={rupees(doc.transportation)} /> : null}
                   {doc.installation > 0 ? <Row s={s} label="Installation" value={rupees(doc.installation)} /> : null}
+                  {doc.roundOff ? <Row s={s} label="Round Off" value={`${doc.roundOff > 0 ? "+" : "−"} ${rupees(Math.abs(doc.roundOff))}`} /> : null}
                 </View>
                 <View style={{ flexDirection: "row", marginTop: 6, borderWidth: 1, borderColor: c.gold }}>
                   <Text style={{ flex: 1, backgroundColor: c.soft, color: c.gold, fontWeight: 700, paddingVertical: 6, paddingHorizontal: 8 }}>GRAND TOTAL</Text>

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useRequireAccount, useSession } from "@/features/auth";
 import { StateSelect, initialState } from "@/components/ui/state-select";
 import { isStateName, matchState } from "@/lib/indian-states";
+import { RepaintLine } from "@/features/paint/Paint";
 import { lineAmount, lineQuantity, planGroupLabel, quoteBlocker, type BoardItem } from "@/features/plans/board";
 import { useBoard } from "@/features/plans/hooks";
 import { readSet } from "@/features/plans/components/PlanSetCard";
@@ -62,7 +63,8 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
   // Nothing of a set that cannot be sold as it stands is counted.
   const unpriced = new Set(plan.bundles.filter((b) => b.unavailableReason).map((b) => b.groupId));
   const lineTotal = (item: BoardItem) =>
-    item.setGroupId && unpriced.has(item.setGroupId) ? 0 : lineAmount(item, productById.get(item.productId)?.basePrice ?? 0);
+    item.setGroupId && unpriced.has(item.setGroupId) ? 0 : lineAmount(item, productById.get(item.productId)?.basePrice ?? 0) + (item.paint?.amount ?? 0);
+  const rentalOf = (item: BoardItem) => lineTotal(item) - (item.paint?.amount ?? 0);
   const groupLabel = planGroupLabel(plan);
   const groups: { key: string | null; label: string; items: BoardItem[] }[] = [
     ...plan.subEvents.map((se) => ({ key: se.id as string | null, label: se.name, items: plan.items.filter((it) => it.subEventId === se.id) })),
@@ -79,6 +81,8 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
     items.reduce((sum, it) => sum + lineTotal(it), 0) -
     [...new Set(items.flatMap((it) => it.setGroupId ?? []))].reduce((sum, id) => sum + (sets.get(id)?.price.saving ?? 0), 0);
   const total = totalOf(plan.items);
+  // Said beside the total too: the functions start closed, so the lines' own charges are out of sight.
+  const repaint = plan.items.reduce((sum, it) => sum + (it.setGroupId ? 0 : (it.paint?.amount ?? 0)), 0);
   const unavailable = plan.products.filter((p) => !p.available);
   const blocker = quoteBlocker(plan);
   const firstDate = plan.eventStartDate ?? plan.subEvents.find((se) => se.eventDate)?.eventDate;
@@ -262,8 +266,9 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
                       <span>
                         {product?.name} <span className="text-xs">× {lineQuantity(it)}</span>
                         {it.bundleSection ? <span className="block text-xs text-primary">{it.bundleSection}</span> : null}
+                        {it.paint ? <RepaintLine paint={it.paint} /> : null}
                       </span>
-                      <span>{formatRupees(lineTotal(it))}</span>
+                      <span>{formatRupees(rentalOf(it))}</span>
                     </div>
                   );
                 })}
@@ -277,6 +282,12 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
         <p className="text-sm text-muted-foreground">An estimate at today&apos;s rates for all rental days; final pricing is confirmed in your quotation.</p>
         <p className="font-serif text-2xl text-primary sm:text-3xl">Estimated Total: {formatRupees(total)}</p>
       </div>
+
+      {repaint > 0 && (
+        <p className="-mt-3 text-sm text-muted-foreground sm:text-right">
+          Includes {formatRupees(repaint)} in repaint charges, waived for units already in your chosen colour on the event day.
+        </p>
+      )}
 
       {blocker && (
         <p role="alert" className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm text-foreground">

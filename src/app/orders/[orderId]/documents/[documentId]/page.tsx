@@ -113,6 +113,7 @@ export default function DocumentPage({ params }: { params: Promise<{ orderId: st
             {b.tax && b.tax.intraState && <Line label={`CGST (${b.tax.rate / 2}%)`} value={inr(b.tax.cgst)} />}
             {b.tax && b.tax.intraState && <Line label={`SGST (${b.tax.rate / 2}%)`} value={inr(b.tax.sgst)} />}
             {b.tax && !b.tax.intraState && <Line label={`IGST (${b.tax.rate}%)`} value={inr(b.tax.igst)} />}
+            {b.repaintCharges ? <Line label="Repaint charges (no GST)" value={inr(b.repaintCharges)} /> : null}
             {b.delivery ? <Line label="Delivery" value={inr(b.delivery)} /> : null}
             <Line label="Total" value={inr(b.total)} strong />
             {b.creditNotesApplied ? <Line label="Credit applied" value={`− ${inr(b.creditNotesApplied)}`} /> : null}
