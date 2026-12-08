@@ -93,6 +93,12 @@ export interface PlanBundle {
   imageUrl?: string;
   /** Why the sets cannot be sent for a quotation as they stand; absent when nothing stands in the way. */
   unavailableReason?: string;
+  /** The combination held, 0 for the full set; absent on sets added before this was kept. */
+  optionId?: number;
+  /** The customer's requirements for the set. */
+  note?: string;
+  /** The vendor has changed what the set holds since it was added. */
+  changed?: boolean;
 }
 
 export interface PlanSubEvent {
@@ -255,12 +261,17 @@ export interface AddMiniBundleInput {
   swaps?: BundleSwapInput[];
   /** Left out for the full set. */
   combinationId?: number;
+  note?: string;
 }
 
 /** A change to a whole set; what is left out stays. An empty list of functions means the whole event. */
 export interface UpdateMiniBundleInput {
   sets?: number;
   subEventIds?: string[];
+  /** Puts this combination (0: the full set) in the set's place, as it is listed today. */
+  combinationId?: number;
+  /** "" clears it. */
+  note?: string;
 }
 
 export interface AddBundleInput {

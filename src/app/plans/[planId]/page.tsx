@@ -1584,6 +1584,8 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                                   onSets={(value) => void actions.updateMiniBundle(set.group.groupId, { sets: value })}
                                   onFunctions={(ids) => actions.updateMiniBundle(set.group.groupId, { subEventIds: ids })}
                                   onRemove={() => actions.removeMiniBundle(set.group.groupId)}
+                                  onOption={(combinationId) => actions.updateMiniBundle(set.group.groupId, { combinationId })}
+                                  onNote={(note) => actions.updateMiniBundle(set.group.groupId, { note })}
                                 />
                               ) : null;
                             }

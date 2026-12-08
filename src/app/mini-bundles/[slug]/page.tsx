@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CalendarDays, Check, ChevronRight, Plus } from "lucide-react";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion";
+import { Reveal } from "@/components/motion";
 import { NumberStepper } from "@/components/number-stepper";
 import { useMockStore } from "@/mock-data/store";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { ProductThumb } from "@/components/product-thumb";
 import { HoverImageGallery } from "@/components/hover-image-gallery";
 import { ApiError } from "@/services/api-client";
@@ -37,7 +38,7 @@ export default function MiniBundlePage({ params }: { params: Promise<{ slug: str
       <div className="mx-auto w-full max-w-6xl py-6 md:py-8 page-x">
         <Skeleton className="mb-6 h-4 w-56" />
         <div className="grid gap-6 md:grid-cols-[55fr_45fr] md:gap-8">
-          <Skeleton className="h-[320px] rounded-2xl md:h-[520px]" />
+          <Skeleton className="h-[280px] rounded-2xl md:h-[420px]" />
           <div className="flex flex-col gap-3">
             <Skeleton className="h-9 w-2/3" />
             <Skeleton className="h-6 w-1/3" />
@@ -74,17 +75,30 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
   // Item index -> index into that item's alternatives; absent means the included one.
   const [swaps, setSwaps] = useState<Record<number, number | undefined>>({});
 
-  // Which combination is picked; null is the full set, as is one that has gone since the page loaded.
-  const [combinationId, setCombinationId] = useState<number | null>(null);
+  // Which combination is picked: null is the full set, undefined is "not chosen yet". One that has gone since the page
+  // loaded, or a full set that cannot be offered, falls back to what the page would open on.
+  const [combinationId, setCombinationId] = useState<number | null | undefined>(undefined);
   const combinations = set.combinations ?? [];
-  const combination = combinations.find((c) => c.id === combinationId);
-  const included = (i: number) => !combination || combination.items.includes(i);
+  const fullOffered = set.items.length > 0;
+  const chosenOption = combinations.find((c) => c.id === combinationId);
+  const combination =
+    combinationId === null && fullOffered
+      ? undefined
+      : (chosenOption ?? combinations.find((c) => c.preselected) ?? (fullOffered ? undefined : combinations[0]));
+  const items = combination?.items ?? set.items;
+  // Every product of any choice, once each: all are rented on their own too.
+  const everyProduct = [
+    ...new Map(
+      [...set.items, ...combinations.flatMap((c) => c.items)].map((item) => [`${item.productId}-${item.variantId ?? 0}`, item]),
+    ).values(),
+  ];
+  const [note, setNote] = useState("");
   const listPrice = (combination?.price ?? set.pricePerSet).amount;
   const discountPercent = combination?.discountPercent ?? set.discountPercent;
 
   // A choice can disappear when the page is refreshed with newer data: it then falls back to the included item.
-  const chosen = set.items.map((item, i) =>
-    swaps[i] === undefined || !included(i) ? undefined : item.swapOptions[swaps[i]!],
+  const chosen = items.map((item, i) =>
+    combination || swaps[i] === undefined ? undefined : item.swapOptions[swaps[i]!],
   );
   const price = miniBundlePrice(
     listPrice,
@@ -102,14 +116,13 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
 
   // The most sets the stock allows with the choices made; what is already on the plan is checked when adding.
   const maxSets = maxSetsOf(
-    set.items.flatMap((item, i) => {
-      if (!included(i)) return [];
+    items.map((item, i) => {
       const used = chosen[i] ?? item;
-      return [{ key: `${used.productId}:${used.variantId ?? ""}`, perSet: item.quantity, maxOrderable: used.maxOrderable }];
+      return { key: `${used.productId}:${used.variantId ?? ""}`, perSet: item.quantity, maxOrderable: used.maxOrderable };
     }),
   );
   const asked = Math.min(count, Math.max(maxSets, 1));
-  const chosenSwaps = set.items.flatMap((item, i) => {
+  const chosenSwaps = items.flatMap((item, i) => {
     const option = chosen[i];
     return option ? [{ productId: item.productId, variantId: item.variantId, toProductId: option.productId, toVariantId: option.variantId }] : [];
   });
@@ -147,6 +160,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
       rentalEnd,
       swaps: chosenSwaps,
       combinationId: combination?.id,
+      note: note.trim() || undefined,
     });
     if (!saved) return;
     toast.success(`Added ${setsText(asked)} to ${saved.name}.`, {
@@ -189,8 +203,8 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
             onIndexChange={setActiveImage}
             eager
             sizes="(min-width: 768px) 55vw, 100vw"
-            className="h-[320px] rounded-2xl bg-muted shadow-e2 ring-1 ring-foreground/5 md:h-[520px]"
-            imgClassName="size-full rounded-2xl bg-muted p-6"
+            className="h-[280px] rounded-2xl bg-gradient-to-br from-primary/15 via-muted to-muted shadow-e2 ring-1 ring-primary/15 md:h-[420px]"
+            imgClassName="size-full rounded-2xl p-6"
           />
           {gallery.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-2.5">
@@ -205,7 +219,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                     i === activeImage ? "ring-2 ring-primary" : "ring-border hover:ring-primary/50",
                   )}
                 >
-                  <ProductThumb imageUrl={image.url} alt="" className="size-16 rounded-none bg-muted md:size-20" />
+                  <ProductThumb imageUrl={image.url} alt="" className="size-14 rounded-none bg-muted" />
                 </button>
               ))}
             </div>
@@ -213,32 +227,27 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
         </Reveal>
 
         <Reveal immediate delay={0.08} className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             {set.occasions.length > 0 && (
               <span className="text-xs font-medium tracking-[0.14em] text-primary uppercase">
                 {set.occasions.map((o) => o.name).join(" · ")}
               </span>
             )}
-            <h1 className="font-serif text-3xl leading-tight text-foreground md:text-4xl">{set.name}</h1>
-            {set.tagline && <p className="text-lg text-foreground/85">{set.tagline}</p>}
-            <p className="flex flex-wrap items-baseline gap-2 font-serif text-2xl text-primary" aria-live="polite">
-              {discountPercent > 0 && (
-                <span className="text-lg text-muted-foreground line-through tabular-nums">{money(price.total)}</span>
-              )}
-              <span className="tabular-nums">{money(price.discounted)}</span>
-              <span className="font-sans text-sm text-muted-foreground">
-                per set per day{discountPercent > 0 ? ` · ${discountPercent}% off` : ""}
-              </span>
+            <h1 className="font-serif text-2xl leading-tight text-foreground md:text-3xl">{set.name}</h1>
+            {set.tagline && <p className="text-sm text-foreground/85">{set.tagline}</p>}
+            <p className="mt-1 flex flex-wrap items-baseline gap-2" aria-live="polite">
+              <span className="font-serif text-2xl text-primary tabular-nums">{money(price.discounted)}</span>
+              <span className="text-xs text-muted-foreground">per set per day</span>
             </p>
           </div>
 
-          {set.description && <p className="text-base leading-7 whitespace-pre-line text-muted-foreground">{set.description}</p>}
+          {set.description && <p className="text-sm leading-6 whitespace-pre-line text-muted-foreground">{set.description}</p>}
 
           {set.highlights.length > 0 && (
-            <ul className="grid gap-2">
+            <ul className="flex flex-wrap gap-1.5">
               {set.highlights.map((highlight, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-sm leading-6 text-foreground/85">
-                  <Check className="mt-1 size-4 shrink-0 text-primary" />
+                <li key={i} className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs text-foreground">
+                  <Check className="size-3.5 shrink-0 text-primary" />
                   {highlight}
                 </li>
               ))}
@@ -246,46 +255,42 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
           )}
 
           {combinations.length > 0 && (
-            <div className="mt-2 flex flex-col gap-3">
-              <h2 className="self-start border-b-2 border-primary pb-1 text-sm font-semibold text-foreground">
-                Combinations available
-              </h2>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {[undefined, ...combinations].map((option) => {
-                  const positions = option?.items ?? set.items.map((_, i) => i);
+            <div className="flex flex-col gap-2">
+              <h2 className="font-sans text-sm font-semibold text-foreground">Combinations available</h2>
+              <div className="grid grid-cols-3 gap-2">
+                {[...(fullOffered ? [undefined] : []), ...combinations].map((option) => {
+                  const count = (option?.items ?? set.items).length;
                   const picked = option?.id === combination?.id;
-                  const off = option?.discountPercent ?? set.discountPercent;
                   return (
                     <button
                       key={option?.id ?? "full"}
                       type="button"
-                      onClick={() => setCombinationId(option?.id ?? null)}
+                      onClick={() => {
+                        setCombinationId(option?.id ?? null);
+                        setSwaps({});
+                      }}
                       aria-pressed={picked}
                       className={cn(
-                        "flex flex-col gap-1.5 rounded-xl border bg-card p-2.5 text-left shadow-e1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                        picked ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50",
+                        "relative flex flex-col gap-1 rounded-xl border px-2.5 py-2.5 text-left outline-none transition-all duration-200 ease-out-quint focus-visible:ring-2 focus-visible:ring-ring",
+                        picked
+                          ? "border-primary bg-gradient-to-br from-primary/15 to-primary/5 shadow-e2 ring-1 ring-primary"
+                          : "border-border bg-card shadow-e1 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-e2",
                       )}
                     >
-                      <span className="flex -space-x-2">
-                        {positions.slice(0, 4).map((i) => (
-                          <ProductThumb
-                            key={i}
-                            imageUrl={set.items[i].imageUrl}
-                            alt=""
-                            className="size-8 shrink-0 rounded-full bg-muted ring-2 ring-card"
-                          />
-                        ))}
-                      </span>
-                      <span className="line-clamp-2 text-sm leading-5 font-medium text-foreground">
+                      {picked && (
+                        <span className="absolute top-2 right-2 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          <Check className="size-3" aria-hidden />
+                        </span>
+                      )}
+                      <span className="line-clamp-2 pr-5 text-xs leading-4 font-semibold text-foreground">
                         {option?.name ?? "Full set"}
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {positions.length} {positions.length === 1 ? "product" : "products"}
+                      <span className="text-[11px] text-muted-foreground">
+                        {count} {count === 1 ? "product" : "products"}
                       </span>
                       <span className="mt-auto font-serif text-base text-primary tabular-nums">
                         {money((option?.discountedPrice ?? set.discountedPrice).amount)}
                       </span>
-                      {off > 0 && <span className="text-xs text-muted-foreground">{off}% off</span>}
                     </button>
                   );
                 })}
@@ -293,24 +298,22 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
             </div>
           )}
 
-          <h2 className="mt-2 font-serif text-2xl text-foreground">In each set</h2>
-          <Stagger gap={0.05} className="flex flex-col gap-3">
-            {set.items.map((item, i) => {
-              if (!included(i)) return null;
+          <h2 className="font-sans text-sm font-semibold text-foreground">In each set</h2>
+          {combination?.description && <p className="-mt-2 text-xs leading-5 text-muted-foreground">{combination.description}</p>}
+          <ul className="-mt-1 flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-3 shadow-e1">
+            {items.map((item, i) => {
               const option = chosen[i];
               const name = option?.name ?? item.name;
               return (
-                <StaggerItem key={`${item.productId}-${item.variantId ?? 0}`} distance={12}>
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-e1">
+                <li key={`${item.productId}-${item.variantId ?? 0}`} className="flex items-center gap-3 py-2">
                     <ProductThumb
                       key={`${option?.productId ?? item.productId}-${option?.variantId ?? 0}`}
                       imageUrl={option ? option.imageUrl : item.imageUrl}
                       alt={name}
-                      className="size-16 shrink-0 rounded-lg"
+                      className="size-12 shrink-0 rounded-lg bg-muted"
                     />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <h3 className="text-base font-medium text-foreground">{name}</h3>
-                      <p className="text-sm text-muted-foreground">{quantityLabel(item.quantity, option?.rateType ?? item.rateType)}</p>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <h3 className="font-sans text-sm font-medium text-foreground">{name}</h3>
                       {item.swapOptions.length > 0 && (
                         <div className="pt-1">
                           <Label className="sr-only">Choose variant for {item.name}</Label>
@@ -333,30 +336,36 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                         </div>
                       )}
                     </div>
-                  </div>
-                </StaggerItem>
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">
+                      {quantityLabel(item.quantity, option?.rateType ?? item.rateType)}
+                    </span>
+                </li>
               );
             })}
-          </Stagger>
+          </ul>
 
           <div className="flex flex-col gap-2">
-            <h2 className="text-sm font-semibold text-foreground">Choose any individual product</h2>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {set.items.map((item) => (
-                <li key={`${item.productId}-${item.variantId ?? 0}`}>
+            <h2 className="font-sans text-sm font-semibold text-foreground">Choose any individual product</h2>
+            <ul className="flex flex-wrap gap-3">
+              {everyProduct.map((item) => (
+                <li key={`${item.productId}-${item.variantId ?? 0}`} className="w-20">
                   <Link
                     href={`/catalog/${item.slug}`}
-                    className="flex h-full flex-col items-center gap-1.5 rounded-lg border border-border bg-card p-2 text-center transition-colors hover:border-primary/60"
+                    className="group flex flex-col items-center gap-1.5 text-center text-foreground transition-colors hover:text-primary"
                   >
-                    <ProductThumb imageUrl={item.imageUrl} alt="" className="size-14 rounded-md bg-muted" />
-                    <span className="line-clamp-2 text-xs leading-4 text-foreground">{item.name}</span>
+                    <ProductThumb
+                      imageUrl={item.imageUrl}
+                      alt=""
+                      className="size-16 rounded-lg bg-muted p-1 transition-transform duration-200 ease-out-quint group-hover:scale-110"
+                    />
+                    <span className="line-clamp-2 text-[11px] leading-3.5">{item.name}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-e2">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 shadow-e1">
             {currentAccount && <PlanTargetFields target={target} className="flex flex-col gap-3" onCreatePlan={() => setCreating(true)} />}
             {rentalNote && (
               <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
@@ -367,12 +376,14 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
             {maxSets > 0 ? (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <Label>Number of sets</Label>
+                  <div className="flex flex-col gap-1">
+                    <Label>Number of sets</Label>
+                    <span className="text-xs text-muted-foreground">
+                      Most you can order: {maxSets} {maxSets === 1 ? "set" : "sets"}
+                    </span>
+                  </div>
                   <NumberStepper value={asked} onChange={setCount} max={maxSets} aria-label="Number of sets" />
                 </div>
-                <p className="-mt-2 text-right text-xs text-muted-foreground">
-                  Most you can order: {maxSets} {maxSets === 1 ? "set" : "sets"}
-                </p>
                 <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2 text-sm">
                   <span className="text-muted-foreground">Estimated, one day</span>
                   <span className="font-serif text-lg text-primary">{money(Math.round(price.discounted * asked * 100) / 100)}</span>
@@ -383,7 +394,18 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                 There is not enough stock for a set with these choices.
               </p>
             )}
-            <Button size="lg" className="gap-1.5" onClick={addToPlan} disabled={maxSets === 0 || actions.saving}>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="set-note">Requirements / special requests</Label>
+              <Textarea
+                id="set-note"
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                maxLength={1000}
+                placeholder="Optional. It does not change the set or its price."
+                className="min-h-14"
+              />
+            </div>
+            <Button className="gap-1.5" onClick={addToPlan} disabled={maxSets === 0 || actions.saving}>
               <Plus className="size-4" /> {actions.saving ? "Adding…" : "Add to plan"}
             </Button>
           </div>
@@ -404,6 +426,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                 rentalEnd: newPlan.eventEndDate,
                 swaps: chosenSwaps,
                 combinationId: combination?.id,
+                note: note.trim() || undefined,
               });
               toast.success(`Created "${newPlan.name}" and added ${setsText(asked)}.`);
               router.push(`/plans/${newPlan.id}`);

@@ -164,6 +164,8 @@ type StaggerProps = React.ComponentProps<typeof motion.div> & {
 export function Stagger({ gap = 0.06, delay = 0, immediate = false, ...props }: StaggerProps) {
   const reduce = useReducedMotion();
   const skip = useSkipEntrance();
+  // Held as `animate`, not `whileInView`: only then does a child added later show itself too.
+  const [seen, setSeen] = React.useState(immediate);
   const variants: Variants = {
     hidden: {},
     visible: {
@@ -178,7 +180,9 @@ export function Stagger({ gap = 0.06, delay = 0, immediate = false, ...props }: 
     <motion.div
       variants={variants}
       initial={skip ? "visible" : "hidden"}
-      {...(immediate ? { animate: "visible" } : { whileInView: "visible", viewport: VIEWPORT })}
+      animate={seen ? "visible" : undefined}
+      viewport={VIEWPORT}
+      onViewportEnter={() => setSeen(true)}
       {...props}
     />
   );

@@ -39,6 +39,7 @@ export function MiniBundleCard({ card }: { card: ProductCard }) {
         </Link>
         <div className="mt-2 flex items-center justify-between gap-2">
           <Link href={href} className="min-w-0 truncate leading-none">
+            {card.fromPrice && <span className="text-[11px] text-muted-foreground">from </span>}
             <span className="font-serif text-base text-primary">{formatMoney(card.dailyRate)}</span>
             <span className="text-[11px] text-muted-foreground"> /set</span>
           </Link>

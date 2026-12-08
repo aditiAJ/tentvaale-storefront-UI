@@ -255,6 +255,7 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
                         <span>
                           {set.group.name} <span className="text-xs">× {set.group.sets} {set.group.sets === 1 ? "set" : "sets"}</span>
                           <span className="block text-xs">{set.contents.map((line) => line.text).join(", ")}</span>
+                          {set.group.note && <span className="block text-xs">Your request: {set.group.note}</span>}
                         </span>
                         <span>{set.group.unavailableReason ? "Not priced" : formatRupees(set.price.discounted)}</span>
                       </div>

@@ -80,6 +80,8 @@ export interface ProductCard {
   kind?: "PRODUCT" | "MINI_BUNDLE";
   /** How many items one set of a Mini Bundle holds. */
   includedCount?: number;
+  /** True when the price is the cheapest of a Mini Bundle's choices. */
+  fromPrice?: boolean;
 }
 
 /** An alternative for one item of a Mini Bundle. */
@@ -111,13 +113,15 @@ export interface MiniBundleItem {
   maxOrderable: number;
 }
 
-/** Some of a set's items sold together at a discount of their own. */
+/** One named choice under a Mini Bundle, with products of its own. Nothing in it can be swapped. */
 export interface MiniBundleCombination {
   id: number;
   name: string;
-  /** Positions in the set's item list. */
-  items: number[];
-  /** For one day before the discount, before any swap. */
+  description?: string;
+  /** Picked when the page opens. */
+  preselected?: boolean;
+  items: MiniBundleItem[];
+  /** For one day before the discount. */
   price: Money;
   discountPercent: number;
   discountedPrice: Money;
@@ -136,6 +140,7 @@ export interface MiniBundleDetail {
   media: Media[];
   highlights: string[];
   occasions: Occasion[];
+  /** The full set; empty when it cannot be offered and only combinations can. */
   items: MiniBundleItem[];
   /** One set for one day before the discount. */
   pricePerSet: Money;

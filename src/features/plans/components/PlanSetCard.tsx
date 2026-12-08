@@ -12,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NumberStepper } from "@/components/number-stepper";
+import { Textarea } from "@/components/ui/textarea";
+import { useMiniBundle } from "@/features/catalog/hooks";
 import { ProductThumb } from "@/components/product-thumb";
 import { formatRupees } from "@/mock-data/seed";
 import { lineQuantity, type BoardItem, type BoardProduct } from "../board";
@@ -54,6 +56,8 @@ export function PlanSetCard({
   onSets,
   onFunctions,
   onRemove,
+  onOption,
+  onNote,
 }: {
   group: PlanBundle;
   /** Its lines on the plan. */
@@ -65,6 +69,9 @@ export function PlanSetCard({
   onSets: (sets: number) => void;
   onFunctions: (subEventIds: string[]) => Promise<unknown>;
   onRemove: () => Promise<unknown>;
+  /** Puts a combination (0: the full set) in the set's place, as it is listed today. */
+  onOption: (combinationId: number) => Promise<unknown>;
+  onNote: (note: string) => Promise<unknown>;
 }) {
   const { contents, price, days } = readSet(group, lines, productById);
   const sets = group.sets ?? 1;
@@ -183,12 +190,85 @@ export function PlanSetCard({
         ))}
       </ul>
 
+      {editable && group.slug && (
+        <SetChoices slug={group.slug} name={group.name} optionId={group.optionId} onOption={onOption} />
+      )}
+
+      {editable && group.changed && !group.unavailableReason && group.optionId !== undefined && (
+        <p className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs text-foreground">
+          This set has changed since you added it.
+          <button
+            type="button"
+            className="font-semibold text-primary underline underline-offset-2"
+            onClick={async () => {
+              if (await onOption(group.optionId!)) toast.success(`Updated ${group.name}`);
+            }}
+          >
+            Update to the new one
+          </button>
+        </p>
+      )}
+
+      {editable ? (
+        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          Requirements / special requests
+          <Textarea
+            // Keyed by what is saved, so a note changed elsewhere shows.
+            key={group.note ?? ""}
+            defaultValue={group.note ?? ""}
+            maxLength={1000}
+            placeholder="Anything we should know. It does not change the set or its price."
+            className="min-h-14"
+            onBlur={async (event) => {
+              const value = event.target.value.trim();
+              if (value !== (group.note ?? "") && (await onNote(value))) toast.success("Note saved");
+            }}
+          />
+        </label>
+      ) : (
+        group.note && <p className="text-xs text-muted-foreground">Your request: {group.note}</p>
+      )}
+
       {group.unavailableReason && (
         <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-foreground">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
-          {group.unavailableReason}. You can reduce or remove it.
+          {group.unavailableReason}. You can reduce or remove it, or choose another combination.
         </p>
       )}
     </li>
+  );
+}
+
+/** The Mini Bundle's other choices, for changing what is on the plan. Nothing shows when it has only one. */
+function SetChoices({
+  slug,
+  name,
+  optionId,
+  onOption,
+}: {
+  slug: string;
+  name: string;
+  optionId?: number;
+  onOption: (combinationId: number) => Promise<unknown>;
+}) {
+  const bundle = useMiniBundle(slug).data;
+  if (!bundle || !bundle.combinations?.length) return null;
+  const choices = [...(bundle.items.length ? [{ id: 0, name: "Full set" }] : []), ...bundle.combinations];
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Options of ${name}`}>
+      {choices.map((choice) => (
+        <button
+          key={choice.id}
+          type="button"
+          aria-pressed={choice.id === optionId}
+          onClick={async () => {
+            if (choice.id !== optionId && (await onOption(choice.id))) toast.success(`Changed to ${choice.name}`);
+          }}
+          className="rounded-full border border-border px-3 py-1 text-xs text-foreground transition-colors hover:border-primary/60 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-semibold"
+        >
+          {choice.name}
+        </button>
+      ))}
+    </div>
   );
 }
