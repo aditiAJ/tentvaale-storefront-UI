@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CalendarDays, Check, ChevronRight, Plus } from "lucide-react";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion";
+import { Reveal } from "@/components/motion";
 import { NumberStepper } from "@/components/number-stepper";
 import { useMockStore } from "@/mock-data/store";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
@@ -163,7 +163,18 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
     return `${change > 0 ? "+" : "−"}${money(Math.abs(change))}`;
   };
 
-  const gallery = set.media.map((m) => ({ url: m.url, altText: m.altText }));
+  // What is picked is shown whole: its own photos first (the set's, for the full set), then one of every product in it,
+  // as swapped. The same file is not shown twice.
+  const ownPhotos = combination ? (combination.media ?? []) : set.media;
+  const productPhotos = set.items.flatMap((item, i) => {
+    const used = chosen[i] ?? item;
+    return included(i) && used.imageUrl ? [{ url: used.imageUrl, altText: used.name }] : [];
+  });
+  const photos = new Map<string, { url: string; altText?: string }>();
+  for (const { url, altText } of [...ownPhotos, ...productPhotos]) {
+    if (!photos.has(url)) photos.set(url, { url, altText });
+  }
+  const gallery = [...(photos.size ? photos.values() : set.media)];
 
   return (
     <div className="mx-auto w-full max-w-6xl py-6 pb-24 md:py-8 page-x">
@@ -183,6 +194,8 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
       <section className="grid gap-6 md:grid-cols-[55fr_45fr] md:gap-8">
         <Reveal immediate direction="up" distance={16} className="min-w-0 md:sticky md:top-24 md:self-start">
           <HoverImageGallery
+            // Another combination starts its pictures afresh.
+            key={combination?.id ?? "full"}
             images={gallery}
             alt={gallery[activeImage]?.altText || set.name}
             index={activeImage}
@@ -259,7 +272,10 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                     <button
                       key={option?.id ?? "full"}
                       type="button"
-                      onClick={() => setCombinationId(option?.id ?? null)}
+                      onClick={() => {
+                        setCombinationId(option?.id ?? null);
+                        setActiveImage(0);
+                      }}
                       aria-pressed={picked}
                       className={cn(
                         "flex flex-col gap-1.5 rounded-xl border bg-card p-2.5 text-left shadow-e1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
@@ -294,13 +310,13 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
           )}
 
           <h2 className="mt-2 font-serif text-2xl text-foreground">In each set</h2>
-          <Stagger gap={0.05} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             {set.items.map((item, i) => {
               if (!included(i)) return null;
               const option = chosen[i];
               const name = option?.name ?? item.name;
               return (
-                <StaggerItem key={`${item.productId}-${item.variantId ?? 0}`} distance={12}>
+                <div key={`${item.productId}-${item.variantId ?? 0}`}>
                   <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-e1">
                     <ProductThumb
                       key={`${option?.productId ?? item.productId}-${option?.variantId ?? 0}`}
@@ -334,10 +350,10 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                       )}
                     </div>
                   </div>
-                </StaggerItem>
+                </div>
               );
             })}
-          </Stagger>
+          </div>
 
           <div className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-foreground">Choose any individual product</h2>

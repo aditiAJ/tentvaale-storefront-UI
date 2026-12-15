@@ -121,6 +121,8 @@ export interface MiniBundleCombination {
   price: Money;
   discountPercent: number;
   discountedPrice: Money;
+  /** Its own pictures; empty when the set's are to be shown. */
+  media?: Media[];
 }
 
 export interface MiniBundleDetail {
