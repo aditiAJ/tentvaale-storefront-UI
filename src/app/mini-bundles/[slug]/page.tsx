@@ -163,18 +163,8 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
     return `${change > 0 ? "+" : "−"}${money(Math.abs(change))}`;
   };
 
-  // What is picked is shown whole: its own photos first (the set's, for the full set), then one of every product in it,
-  // as swapped. The same file is not shown twice.
-  const ownPhotos = combination ? (combination.media ?? []) : set.media;
-  const productPhotos = set.items.flatMap((item, i) => {
-    const used = chosen[i] ?? item;
-    return included(i) && used.imageUrl ? [{ url: used.imageUrl, altText: used.name }] : [];
-  });
-  const photos = new Map<string, { url: string; altText?: string }>();
-  for (const { url, altText } of [...ownPhotos, ...productPhotos]) {
-    if (!photos.has(url)) photos.set(url, { url, altText });
-  }
-  const gallery = [...(photos.size ? photos.values() : set.media)];
+  // Only photos that were uploaded: the combination's own, else the mini bundle's. Product photos are not added.
+  const gallery = (combination?.media?.length ? combination.media : set.media).map((m) => ({ url: m.url, altText: m.altText }));
 
   return (
     <div className="mx-auto w-full max-w-6xl py-6 pb-24 md:py-8 page-x">
@@ -292,16 +282,22 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                           />
                         ))}
                       </span>
-                      <span className="line-clamp-2 text-sm leading-5 font-medium text-foreground">
+                      <span className="line-clamp-2 font-serif text-base leading-5 text-foreground">
                         {option?.name ?? "Full set"}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
                         {positions.length} {positions.length === 1 ? "product" : "products"}
                       </span>
-                      <span className="mt-auto font-serif text-base text-primary tabular-nums">
-                        {money((option?.discountedPrice ?? set.discountedPrice).amount)}
+                      <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-primary/20 pt-2">
+                        <span className="font-serif text-lg text-primary tabular-nums">
+                          {money((option?.discountedPrice ?? set.discountedPrice).amount)}
+                        </span>
+                        {off > 0 && (
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                            {off}% off
+                          </span>
+                        )}
                       </span>
-                      {off > 0 && <span className="text-xs text-muted-foreground">{off}% off</span>}
                     </button>
                   );
                 })}
@@ -309,51 +305,51 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
             </div>
           )}
 
-          <h2 className="mt-2 font-serif text-2xl text-foreground">In each set</h2>
-          <div className="flex flex-col gap-3">
+          <h2 className="mt-2 font-serif text-xl text-foreground">In each set</h2>
+          <ul className="-mt-2 flex flex-col divide-y divide-primary/15 overflow-hidden rounded-xl border border-primary/25 bg-card shadow-e1">
             {set.items.map((item, i) => {
               if (!included(i)) return null;
               const option = chosen[i];
               const name = option?.name ?? item.name;
               return (
-                <div key={`${item.productId}-${item.variantId ?? 0}`}>
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3 shadow-e1">
-                    <ProductThumb
-                      key={`${option?.productId ?? item.productId}-${option?.variantId ?? 0}`}
-                      imageUrl={option ? option.imageUrl : item.imageUrl}
-                      alt={name}
-                      className="size-16 shrink-0 rounded-lg"
-                    />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <h3 className="text-base font-medium text-foreground">{name}</h3>
-                      <p className="text-sm text-muted-foreground">{quantityLabel(item.quantity, option?.rateType ?? item.rateType)}</p>
-                      {item.swapOptions.length > 0 && (
-                        <div className="pt-1">
-                          <Label className="sr-only">Choose variant for {item.name}</Label>
-                          <Select
-                            value={option ? String(swaps[i]) : "__own"}
-                            onValueChange={(v) => setSwaps((s) => ({ ...s, [i]: v === "__own" ? undefined : Number(v) }))}
-                          >
-                            <SelectTrigger className="h-8 w-full max-w-xs text-xs" aria-label={`Choose variant for ${item.name}`}>
-                              <SelectValue>{option ? "Swapped" : "Choose variant…"}</SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__own">{item.name} (included)</SelectItem>
-                              {item.swapOptions.map((swap, j) => (
-                                <SelectItem key={`${swap.productId}-${swap.variantId ?? 0}`} value={String(j)}>
-                                  {swap.name} · {effect(swap.setDifference.amount)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      )}
-                    </div>
+                <li key={`${item.productId}-${item.variantId ?? 0}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                  <ProductThumb
+                    key={`${option?.productId ?? item.productId}-${option?.variantId ?? 0}`}
+                    imageUrl={option ? option.imageUrl : item.imageUrl}
+                    alt={name}
+                    className="size-11 shrink-0 rounded-md border border-primary/25"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h3 className="truncate font-serif text-base leading-5 text-foreground">{name}</h3>
+                    <span className="text-[11px] tracking-[0.14em] text-primary uppercase tabular-nums">
+                      {quantityLabel(item.quantity, option?.rateType ?? item.rateType)}
+                    </span>
                   </div>
-                </div>
+                  {item.swapOptions.length > 0 && (
+                    <div className="w-full sm:w-44">
+                      <Label className="sr-only">Choose variant for {item.name}</Label>
+                      <Select
+                        value={option ? String(swaps[i]) : "__own"}
+                        onValueChange={(v) => setSwaps((s) => ({ ...s, [i]: v === "__own" ? undefined : Number(v) }))}
+                      >
+                        <SelectTrigger className="h-8 w-full border-primary/25 text-xs" aria-label={`Choose variant for ${item.name}`}>
+                          <SelectValue>{option ? "Swapped" : "Choose variant…"}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__own">{item.name} (included)</SelectItem>
+                          {item.swapOptions.map((swap, j) => (
+                            <SelectItem key={`${swap.productId}-${swap.variantId ?? 0}`} value={String(j)}>
+                              {swap.name} · {effect(swap.setDifference.amount)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
 
           <div className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-foreground">Choose any individual product</h2>
