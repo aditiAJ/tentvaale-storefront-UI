@@ -466,7 +466,10 @@ function History({ versions }: { versions: QuotationVersion[] }) {
             <details>
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
                 <span className="text-foreground">
-                  Version {version.versionNo} <span className="text-muted-foreground">· sent {formatMoment(version.sentAt)}</span>
+                  Version {version.versionNo}{" "}
+                  <span className="text-muted-foreground">
+                    · {version.revised ? "order updated" : "sent"} {formatMoment(version.sentAt)}
+                  </span>
                 </span>
                 <span className="text-foreground tabular-nums">{formatMoney(version.totalAmount)}</span>
               </summary>
@@ -482,7 +485,7 @@ function History({ versions }: { versions: QuotationVersion[] }) {
                       Discount{version.discountPercent != null ? ` (${version.discountPercent}%)` : ""} −{formatMoney(version.discountAmount)}
                     </span>
                   )}
-                  {version.validUntil && <span>Valid until {formatDay(version.validUntil)}</span>}
+                  {version.validUntil && !version.revised && <span>Valid until {formatDay(version.validUntil)}</span>}
                 </div>
               </div>
             </details>

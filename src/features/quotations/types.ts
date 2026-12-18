@@ -83,7 +83,10 @@ export interface BundleDiscount {
 
 export interface QuotationVersion {
   versionNo: number;
+  /** When it was sent, or for a revision when the order was changed. */
   sentAt: string;
+  /** Made when the order was changed after it was placed, rather than sent as a quotation. */
+  revised?: boolean;
   validUntil?: string;
   subtotalAmount: Money;
   deliveryCharge: Money;

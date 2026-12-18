@@ -86,6 +86,8 @@ export interface OrderDocument {
   issuedOn: string;
   total: Money;
   body: DocumentBody;
+  /** The payment behind it was voided. */
+  cancelled?: boolean;
 }
 
 const base = (orderId: string) => `storefront/orders/${encodeURIComponent(orderId)}`;

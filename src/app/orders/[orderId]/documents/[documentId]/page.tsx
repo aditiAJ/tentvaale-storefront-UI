@@ -46,7 +46,14 @@ export default function DocumentPage({ params }: { params: Promise<{ orderId: st
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 py-8 page-x">
         <BackButton fallback={`/orders/${orderId}`} />
-        <InvoicePdfView source={{ number: d.number, issuedOn: d.issuedOn, orderNumber: d.orderNumber, body: b as unknown as InvoiceBody }} />
+        {d.cancelled ? (
+          <p role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm font-medium text-destructive">
+            This invoice is cancelled and is no longer valid.
+          </p>
+        ) : null}
+        <InvoicePdfView
+          source={{ number: d.number, issuedOn: d.issuedOn, orderNumber: d.orderNumber, body: b as unknown as InvoiceBody, cancelled: d.cancelled }}
+        />
       </div>
     );
   }
@@ -57,6 +64,11 @@ export default function DocumentPage({ params }: { params: Promise<{ orderId: st
         <Button onClick={() => window.print()}>Print</Button>
       </div>
       <article className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-8 text-sm print:border-0 print:p-0">
+        {d.cancelled ? (
+          <p role="alert" className="rounded-md border border-destructive px-3 py-2 font-medium text-destructive">
+            This document is cancelled and is no longer valid.
+          </p>
+        ) : null}
         <header className="flex items-start justify-between gap-4">
           <div>
             {s.logoUrl ? (
