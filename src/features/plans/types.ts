@@ -255,6 +255,16 @@ export interface AddMiniBundleInput {
   swaps?: BundleSwapInput[];
   /** Left out for the full set. */
   combinationId?: number;
+  /** Colours chosen for the set's repaint items; one left out keeps the set's own. */
+  colours?: SetColourInput[];
+}
+
+/** A bundle's item by `itemId`, a mini bundle's by its product and variant. */
+export interface SetColourInput {
+  itemId?: number;
+  productId?: number;
+  variantId?: number;
+  colourId: number;
 }
 
 /** A change to a whole set; what is left out stays. An empty list of functions means the whole event. */
@@ -269,4 +279,5 @@ export interface AddBundleInput {
   rentalStart?: string;
   rentalEnd?: string;
   swaps?: BundleSwapInput[];
+  colours?: SetColourInput[];
 }

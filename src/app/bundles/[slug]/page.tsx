@@ -24,6 +24,7 @@ import { quantityLabel, type BundleDetail } from "@/features/catalog/types";
 import { groupBySection } from "@/features/catalog/sections";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addBundle as apiAddBundle } from "@/features/plans/api";
+import { ColourPicker } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
@@ -150,6 +151,8 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
 
   // item index -> index into that item's swap options (undefined = the bundle's own pick).
   const [swaps, setSwaps] = useState<Record<number, number | undefined>>({});
+  // item index -> the colour chosen for a repaint item (undefined = the bundle's own colour).
+  const [colours, setColours] = useState<Record<number, number | undefined>>({});
 
   /** The lines as they stand: each item, or the alternative the shopper swapped it for. */
   const lines: (BundleLine & { slug: string; swappable: boolean; swapped: boolean })[] = useMemo(
@@ -197,6 +200,9 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
       : target.plan.eventDate
         ? { ok: true, text: `Rented for your event: ${formatEventDateRange(target.plan.eventDate, target.plan.eventEndDate)}.` }
         : { ok: false, text: "Your plan has no event dates yet. Add them on the plan page so the right days are priced." };
+  const chosenColours = bundle.items.flatMap((item, i) =>
+    colours[i] !== undefined && swaps[i] === undefined ? [{ itemId: item.itemId, productId: item.productId, variantId: item.variantId, colourId: colours[i]! }] : [],
+  );
   const chosenSwaps = bundle.items.flatMap((item, i) => {
     const option = swaps[i] === undefined ? undefined : item.swapOptions[swaps[i]!];
     return option ? [{ productId: item.productId, variantId: item.variantId, toProductId: option.productId, toVariantId: option.variantId, itemId: item.itemId }] : [];
@@ -225,6 +231,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
       rentalStart,
       rentalEnd,
       swaps: chosenSwaps,
+      colours: chosenColours,
     });
     if (!saved) return;
     if (then === "send") {
@@ -341,6 +348,14 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
                             <span className="font-serif text-base text-primary">{formatMoney({ ...line.dailyRate, amount: line.dailyRate.amount * line.quantity })}</span>
                             <span className="text-[11px] text-muted-foreground"> a day</span>
                           </p>
+                          {!line.swapped && bundle.items[i].paint ? (
+                            <ColourPicker
+                              paint={bundle.items[i].paint!}
+                              value={colours[i] ?? bundle.items[i].colourId ?? undefined}
+                              onChange={(colourId) => setColours((c) => ({ ...c, [i]: colourId }))}
+                              compact
+                            />
+                          ) : null}
                           {line.swappable && (
                             <div className="pt-1.5">
                               <Label className="sr-only">Choose variant for {bundle.items[i].name}</Label>
@@ -463,6 +478,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
             rentalStart: newPlan.eventDate,
             rentalEnd: newPlan.eventEndDate,
             swaps: chosenSwaps,
+            colours: chosenColours,
           });
           toast.success(`Created "${newPlan.name}" and added ${bundle.name}.`);
           router.push(then === "send" ? `/plans/${newPlan.id}/submit` : `/plans/${newPlan.id}`);

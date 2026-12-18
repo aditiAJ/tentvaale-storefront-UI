@@ -11,6 +11,7 @@ import { useMockStore } from "@/mock-data/store";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addMiniBundle as apiAddMiniBundle } from "@/features/plans/api";
+import { ColourPicker } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { maxSetsOf } from "@/features/plans/sets";
@@ -73,6 +74,8 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
   const [activeImage, setActiveImage] = useState(0);
   // Item index -> index into that item's alternatives; absent means the included one.
   const [swaps, setSwaps] = useState<Record<number, number | undefined>>({});
+  // Item index -> the colour chosen for a repaint item; absent means the set's own colour.
+  const [colours, setColours] = useState<Record<number, number | undefined>>({});
 
   // Which combination is picked; null is the full set, as is one that has gone since the page loaded.
   const [combinationId, setCombinationId] = useState<number | null>(null);
@@ -109,6 +112,11 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
     }),
   );
   const asked = Math.min(count, Math.max(maxSets, 1));
+  const chosenColours = set.items.flatMap((item, i) =>
+    included(i) && !chosen[i] && colours[i] !== undefined
+      ? [{ productId: item.productId, variantId: item.variantId, colourId: colours[i]! }]
+      : [],
+  );
   const chosenSwaps = set.items.flatMap((item, i) => {
     const option = chosen[i];
     return option ? [{ productId: item.productId, variantId: item.variantId, toProductId: option.productId, toVariantId: option.variantId }] : [];
@@ -147,6 +155,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
       rentalEnd,
       swaps: chosenSwaps,
       combinationId: combination?.id,
+      colours: chosenColours,
     });
     if (!saved) return;
     toast.success(`Added ${setsText(asked)} to ${saved.name}.`, {
@@ -325,6 +334,16 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                       {quantityLabel(item.quantity, option?.rateType ?? item.rateType)}
                     </span>
                   </div>
+                  {!option && item.paint ? (
+                    <div className="w-full">
+                      <ColourPicker
+                        paint={item.paint}
+                        value={colours[i] ?? item.colourId ?? undefined}
+                        onChange={(colourId) => setColours((c) => ({ ...c, [i]: colourId }))}
+                        compact
+                      />
+                    </div>
+                  ) : null}
                   {item.swapOptions.length > 0 && (
                     <div className="w-full sm:w-44">
                       <Label className="sr-only">Choose variant for {item.name}</Label>
@@ -416,6 +435,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                 rentalEnd: newPlan.eventEndDate,
                 swaps: chosenSwaps,
                 combinationId: combination?.id,
+                colours: chosenColours,
               });
               toast.success(`Created "${newPlan.name}" and added ${setsText(asked)}.`);
               router.push(`/plans/${newPlan.id}`);

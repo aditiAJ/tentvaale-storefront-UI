@@ -21,4 +21,6 @@ export interface LinePaint {
   hex?: string | null;
   rate: number;
   amount: number;
+  /** The colour plan the vendor made, "colourId:units,..."; absent until they plan it (every unit charged). */
+  sources?: string | null;
 }

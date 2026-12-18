@@ -109,6 +109,9 @@ export interface MiniBundleItem {
   swapOptions: MiniBundleSwap[];
   /** The most of it a customer can ask for; it limits the number of sets. */
   maxOrderable: number;
+  /** A repaint product's colour in the set, and the colours the customer may choose instead. */
+  colourId?: number | null;
+  paint?: import("@/features/paint/types").PaintOptions | null;
 }
 
 /** Some of a set's items sold together at a discount of their own. */
@@ -279,6 +282,9 @@ export interface BundleItem {
   itemId?: number;
   /** The part of the event it is for ("Entry Gate"); absent for an item on its own. */
   sectionName?: string | null;
+  /** A repaint product's colour in the set, and the colours the customer may choose instead. */
+  colourId?: number | null;
+  paint?: import("@/features/paint/types").PaintOptions | null;
 }
 
 /** A quantity with what it counts: "4 pcs", "120 sq ft", "30 rft". */

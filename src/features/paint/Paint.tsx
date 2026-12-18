@@ -6,7 +6,7 @@ import type { LinePaint, PaintOptions } from "./types";
 
 /** The words a customer is told wherever a repaint charge appears. */
 export function repaintMessage(rate: number): string {
-  return `Repaint charge ${formatRupees(rate)} per unit. Waived if it is already in your chosen colour on the event day.`;
+  return `Repaint charge may apply: ${formatRupees(rate)} per unit, only for units we need to repaint. Confirmed on your quotation.`;
 }
 
 export function ColourDot({ hex, className }: { hex?: string | null; className?: string }) {
@@ -87,14 +87,22 @@ export function RepaintLine({
   /** Off where the line's price column already shows the charge. */
   amount?: boolean;
 }) {
+  // Once the vendor has planned the colours, the charge is for the units they repaint, not every unit.
+  const planned = paint.sources != null;
+  const repainted = paint.rate > 0 ? Math.round(Number(paint.amount) / Number(paint.rate)) : 0;
   return (
     <span className={cn("block text-xs text-muted-foreground", className)}>
       <span className="flex flex-wrap items-center gap-x-1.5">
         <ColourDot hex={paint.hex} className="size-3" />
         <span className="text-foreground">{paint.colour}</span>
         {amount ? <span>· Repaint charge {formatRupees(paint.amount)}</span> : null}
+        {planned ? <span>· {repainted} to repaint</span> : null}
       </span>
-      {message ? <span className="block leading-5">{repaintMessage(paint.rate)}</span> : null}
+      {message ? (
+        <span className="block leading-5">
+          {planned ? "Charged only for the units we repaint into your colour." : repaintMessage(paint.rate)}
+        </span>
+      ) : null}
     </span>
   );
 }
