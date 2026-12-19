@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addItem as apiAddItem } from "@/features/plans/api";
-import { ColourPicker } from "@/features/paint/Paint";
+import { ColourPicker, repaintFor } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,7 +71,8 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
   const sizeFields = byArea ? sidesFields(sides, amount) : {};
 
   // The chosen colour's charge for this quantity, shown beside the rental estimate.
-  const repaintRate = product?.paint?.colours.find((c) => c.colourId === colourId)?.repaintRate;
+  const colour = product?.paint?.colours.find((c) => c.colourId === colourId);
+  const repaint = colour ? repaintFor(colour, amount).charge : 0;
 
   /** True when a paintable product still has no colour: says so, and nothing is added. */
   function needsColour() {
@@ -152,7 +153,7 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
                   </div>
                 )}
 
-                {product.paint ? <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} missing={colourMissing} compact /> : null}
+                {product.paint ? <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} quantity={amount} missing={colourMissing} compact /> : null}
 
                 {byArea ? (
                   <AreaSides
@@ -183,7 +184,7 @@ export function QuickAddDialog({ card, onClose }: { card: ProductCard | null; on
                   <span className="text-muted-foreground">Estimated</span>
                   <span className="flex flex-col items-end">
                     <span className="font-serif text-lg text-primary">{rate ? formatMoney({ ...rate, amount: rate.amount * amount }) : "—"}</span>
-                    {rate && repaintRate ? <span className="text-xs text-muted-foreground">+ {formatMoney({ ...rate, amount: repaintRate * amount })} repaint</span> : null}
+                    {rate && repaint > 0 ? <span className="text-xs text-muted-foreground">+ {formatMoney({ ...rate, amount: repaint })} repaint</span> : null}
                   </span>
                 </div>
               </div>

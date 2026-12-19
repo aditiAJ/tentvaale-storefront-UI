@@ -231,7 +231,7 @@ function PickerRow({ card, selected, onToggle, onChange }: { card: ProductCard; 
         </Select>
       )}
       {selected && paint ? (
-        <ColourPicker paint={paint} value={selected.colourId} onChange={(colourId) => onChange({ colourId })} missing={selected.colourMissing} compact />
+        <ColourPicker paint={paint} value={selected.colourId} onChange={(colourId) => onChange({ colourId })} quantity={selected.quantity} missing={selected.colourMissing} compact />
       ) : null}
       {selected && card.rateType !== "QTY" && <p className="text-[11px] text-muted-foreground">{quantityLabel(card.rateType)}</p>}
     </div>

@@ -476,6 +476,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                     <span className="flex min-w-0 flex-col">
                       <span className="text-foreground">{set.group.name}</span>
                       <span className="text-xs text-muted-foreground">{set.contents.map((line) => line.text).join(", ")}</span>
+                      {set.contents.map((line) => (line.paint ? <RepaintLine key={line.id} paint={line.paint} message={false} /> : null))}
                     </span>
                   </span>
                   <span className="text-muted-foreground">
@@ -488,6 +489,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                       <>
                         <span className="font-serif text-base text-primary">{formatRupees(set.price.discounted)}</span>
                         <span className="text-xs text-muted-foreground">{daysLabel(set.days)}</span>
+                        {set.repaint > 0 ? <span className="text-xs text-muted-foreground">+ {formatRupees(set.repaint)} repaint</span> : null}
                       </>
                     )}
                   </span>
@@ -1623,7 +1625,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
                               <span className="order-4 flex flex-col text-right md:order-none">
                                 <span className="font-serif text-lg text-primary">{formatRupees(rentalPrice(item))}</span>
                                 {item.days > 1 && <span className="text-[11px] text-muted-foreground">for {item.days} days</span>}
-                                {item.paint ? <span className="text-[11px] text-muted-foreground">+ {formatRupees(item.paint.amount)} repaint</span> : null}
+                                {item.paint && item.paint.amount > 0 ? <span className="text-[11px] text-muted-foreground">+ {formatRupees(item.paint.amount)} repaint</span> : null}
                               </span>
                               <span className="justify-self-end">{renderItemMenu(item)}</span>
                             </li>

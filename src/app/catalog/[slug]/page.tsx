@@ -339,7 +339,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
           {product.paint ? (
             <div className="border-t border-border pt-4">
-              <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} missing={colourMissing} />
+              <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} quantity={amount} missing={colourMissing} />
             </div>
           ) : null}
 

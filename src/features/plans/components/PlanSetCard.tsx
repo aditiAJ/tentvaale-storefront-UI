@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NumberStepper } from "@/components/number-stepper";
 import { ProductThumb } from "@/components/product-thumb";
+import { RepaintLine } from "@/features/paint/Paint";
 import { formatRupees } from "@/mock-data/seed";
 import { lineQuantity, type BoardItem, type BoardProduct } from "../board";
 import { setPrice } from "../sets";
@@ -35,10 +36,12 @@ export function readSet(group: PlanBundle, lines: BoardItem[], productById: Map<
   const contents = lines.map((line) => {
     const product = productById.get(line.productId);
     const unit = line.dimensions ? ` ${product?.rateType === "SqFt" ? "sq ft" : "ft"} ×` : " ×";
-    return { id: line.id, text: `${lineQuantity(line)}${unit} ${product?.name ?? "Item"}`, rate: group.unavailableReason ? 0 : (product?.basePrice ?? 0), quantity: lineQuantity(line), days: line.days };
+    return { id: line.id, text: `${lineQuantity(line)}${unit} ${product?.name ?? "Item"}`, rate: group.unavailableReason ? 0 : (product?.basePrice ?? 0), quantity: lineQuantity(line), days: line.days, paint: group.unavailableReason ? null : line.paint };
   });
   // A set's lines are always rented for the same days.
-  return { contents, price: setPrice(contents, group.discountPercent), days: lines[0]?.days ?? 1 };
+  // Repaint is charged on top of the set's price, never discounted.
+  const repaint = contents.reduce((sum, line) => sum + (line.paint?.amount ?? 0), 0);
+  return { contents, price: setPrice(contents, group.discountPercent), repaint, days: lines[0]?.days ?? 1 };
 }
 
 /**
@@ -66,7 +69,7 @@ export function PlanSetCard({
   onFunctions: (subEventIds: string[]) => Promise<unknown>;
   onRemove: () => Promise<unknown>;
 }) {
-  const { contents, price, days } = readSet(group, lines, productById);
+  const { contents, price, repaint, days } = readSet(group, lines, productById);
   const sets = group.sets ?? 1;
   const serving = lines[0]?.subEventIds ?? [];
   const real = functions.filter((f): f is { id: string; name: string } => f.id !== null);
@@ -112,6 +115,7 @@ export function PlanSetCard({
               {price.saving > 0 && <span className="text-xs text-muted-foreground line-through">{formatRupees(price.total)}</span>}
               <span className="font-serif text-lg text-primary">{formatRupees(price.discounted)}</span>
               <span className="text-[11px] text-muted-foreground">{daysLabel(days)}</span>
+              {repaint > 0 ? <span className="text-[11px] text-muted-foreground">+ {formatRupees(repaint)} repaint</span> : null}
             </>
           )}
         </span>
@@ -179,7 +183,10 @@ export function PlanSetCard({
 
       <ul className="ml-15 flex flex-col gap-0.5 border-l border-border pl-3 text-xs text-muted-foreground" aria-label={`In ${group.name}`}>
         {contents.map((line) => (
-          <li key={line.id}>{line.text}</li>
+          <li key={line.id}>
+            {line.text}
+            {line.paint ? <RepaintLine paint={line.paint} message={false} /> : null}
+          </li>
         ))}
       </ul>
 

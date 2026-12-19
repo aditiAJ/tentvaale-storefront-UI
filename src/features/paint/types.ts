@@ -6,6 +6,8 @@ export interface PaintChoice {
   /** Absent when no swatch was chosen: the colour shows by name. */
   hex?: string | null;
   repaintRate: number;
+  /** How many of the product are this colour now; the rest of an order is repainted. */
+  units: number;
 }
 
 export interface PaintOptions {
@@ -14,7 +16,7 @@ export interface PaintOptions {
   colours: PaintChoice[];
 }
 
-/** A line's colour and repaint charge, as the server worked it out: charge = rate × quantity, not per day. */
+/** A line's colour and repaint charge, as the server worked it out: rate × units repainted, not per day. */
 export interface LinePaint {
   colourId: number;
   colour: string;
@@ -23,4 +25,6 @@ export interface LinePaint {
   amount: number;
   /** The colour plan the vendor made, "colourId:units,..."; absent until they plan it (every unit charged). */
   sources?: string | null;
+  /** On a plan: units that are the colour already, so not charged. */
+  ready?: number | null;
 }

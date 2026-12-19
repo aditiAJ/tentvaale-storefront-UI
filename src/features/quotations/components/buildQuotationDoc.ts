@@ -57,7 +57,7 @@ export async function buildQuotationDoc(
       variant,
       remark: line.remark ?? null,
       paint: line.paint
-        ? `Colour: ${line.paint.colour} (${formatRupees(line.paint.amount)} on this line). ${repaintMessage(line.paint.rate)}`
+        ? `Colour: ${line.paint.colour} (${formatRupees(line.paint.amount)} on this line). ${line.paint.sources != null ? "Charged only for the units we repaint into your colour." : repaintMessage(line.paint.rate)}`
         : null,
       contents: line.contents ? describeContents(line.contents) : null,
       section: line.bundleSection ?? null,

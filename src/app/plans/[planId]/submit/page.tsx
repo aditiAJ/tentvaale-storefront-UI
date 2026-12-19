@@ -82,7 +82,7 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
     [...new Set(items.flatMap((it) => it.setGroupId ?? []))].reduce((sum, id) => sum + (sets.get(id)?.price.saving ?? 0), 0);
   const total = totalOf(plan.items);
   // Said beside the total too: the functions start closed, so the lines' own charges are out of sight.
-  const repaint = plan.items.reduce((sum, it) => sum + (it.setGroupId ? 0 : (it.paint?.amount ?? 0)), 0);
+  const repaint = plan.items.reduce((sum, it) => sum + (it.setGroupId && unpriced.has(it.setGroupId) ? 0 : (it.paint?.amount ?? 0)), 0);
   const unavailable = plan.products.filter((p) => !p.available);
   const blocker = quoteBlocker(plan);
   const firstDate = plan.eventStartDate ?? plan.subEvents.find((se) => se.eventDate)?.eventDate;
@@ -255,8 +255,12 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
                         <span>
                           {set.group.name} <span className="text-xs">× {set.group.sets} {set.group.sets === 1 ? "set" : "sets"}</span>
                           <span className="block text-xs">{set.contents.map((line) => line.text).join(", ")}</span>
+                          {set.contents.map((line) => (line.paint ? <RepaintLine key={line.id} paint={line.paint} /> : null))}
                         </span>
-                        <span>{set.group.unavailableReason ? "Not priced" : formatRupees(set.price.discounted)}</span>
+                        <span className="text-right">
+                          {set.group.unavailableReason ? "Not priced" : formatRupees(set.price.discounted)}
+                          {set.repaint > 0 ? <span className="block text-xs">+ {formatRupees(set.repaint)} repaint</span> : null}
+                        </span>
                       </div>
                     ) : null;
                   }

@@ -11,7 +11,7 @@ import { useMockStore } from "@/mock-data/store";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addMiniBundle as apiAddMiniBundle } from "@/features/plans/api";
-import { ColourPicker } from "@/features/paint/Paint";
+import { ColourPicker, setRepaint } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { maxSetsOf } from "@/features/plans/sets";
@@ -112,6 +112,15 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
     }),
   );
   const asked = Math.min(count, Math.max(maxSets, 1));
+  // Repaint items in the colour shown, over all the sets asked for: the units not that colour yet are charged on top.
+  const repaint = setRepaint(
+    set.items.map((item, i) => ({
+      productId: item.productId,
+      paint: included(i) && !chosen[i] ? item.paint : null,
+      colourId: colours[i] ?? item.colourId,
+      quantity: item.quantity * asked,
+    })),
+  );
   const chosenColours = set.items.flatMap((item, i) =>
     included(i) && !chosen[i] && colours[i] !== undefined
       ? [{ productId: item.productId, variantId: item.variantId, colourId: colours[i]! }]
@@ -340,6 +349,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                         paint={item.paint}
                         value={colours[i] ?? item.colourId ?? undefined}
                         onChange={(colourId) => setColours((c) => ({ ...c, [i]: colourId }))}
+                        quantity={item.quantity * asked}
                         compact
                       />
                     </div>
@@ -406,7 +416,14 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                 </p>
                 <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2 text-sm">
                   <span className="text-muted-foreground">Estimated, one day</span>
-                  <span className="font-serif text-lg text-primary">{money(Math.round(price.discounted * asked * 100) / 100)}</span>
+                  <span className="flex flex-col items-end">
+                    <span className="font-serif text-lg text-primary">{money(Math.round(price.discounted * asked * 100) / 100 + repaint.charge)}</span>
+                    {repaint.charge > 0 ? (
+                      <span className="text-xs text-muted-foreground">
+                        includes {money(repaint.charge)} repaint ({repaint.units} unit{repaint.units === 1 ? "" : "s"})
+                      </span>
+                    ) : null}
+                  </span>
                 </div>
               </>
             ) : (

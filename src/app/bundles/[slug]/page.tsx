@@ -24,7 +24,7 @@ import { quantityLabel, type BundleDetail } from "@/features/catalog/types";
 import { groupBySection } from "@/features/catalog/sections";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addBundle as apiAddBundle } from "@/features/plans/api";
-import { ColourPicker } from "@/features/paint/Paint";
+import { ColourPicker, setRepaint } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
@@ -180,6 +180,18 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
   const percent = bundle.discountPercent ?? 0;
   // The same percentage applies to what the shopper has set up (swaps change the sum, not the percentage).
   const discountedMoney = { ...bundle.fromPricePerEvent, amount: Math.round(subtotal * (100 - percent)) / 100 };
+  // Repaint items of the set in the colour shown: the units that are not that colour yet are charged on top.
+  const repaint = setRepaint(
+    lines.map((line, i) => ({
+      productId: line.productId,
+      paint: line.swapped ? null : bundle.items[i].paint,
+      colourId: colours[i] ?? bundle.items[i].colourId,
+      quantity: line.quantity,
+    })),
+  );
+  const shownMoney = percent > 0 ? discountedMoney : subtotalMoney;
+  const totalMoney = { ...shownMoney, amount: shownMoney.amount + repaint.charge };
+  const repaintText = repaint.charge > 0 ? `+ ${formatMoney({ ...shownMoney, amount: repaint.charge })} repaint (${repaint.units} unit${repaint.units === 1 ? "" : "s"})` : null;
   // What the "create a plan" popup was opened for: to keep customizing, or to send for a quotation.
   const [createFor, setCreateFor] = useState<"customize" | "send" | null>(null);
 
@@ -353,6 +365,7 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
                               paint={bundle.items[i].paint!}
                               value={colours[i] ?? bundle.items[i].colourId ?? undefined}
                               onChange={(colourId) => setColours((c) => ({ ...c, [i]: colourId }))}
+                              quantity={line.quantity}
                               compact
                             />
                           ) : null}
@@ -411,7 +424,10 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
           </CardContent>
           <CardFooter className="justify-between rounded-none border-t border-border bg-transparent p-0 pt-5">
             <span className="text-sm text-muted-foreground">Bundle, one day{percent > 0 ? ` (${percent}% off)` : ""}</span>
-            <span className="font-serif text-xl text-primary">{formatMoney(percent > 0 ? discountedMoney : subtotalMoney)}</span>
+            <span className="flex flex-col items-end">
+              <span className="font-serif text-xl text-primary">{formatMoney(totalMoney)}</span>
+              {repaintText ? <span className="text-xs text-muted-foreground">{repaintText}</span> : null}
+            </span>
           </CardFooter>
         </Card>
       </section>
@@ -452,7 +468,8 @@ function BundleView({ bundle, others }: { bundle: BundleDetail; others: { id: nu
       >
         <div className="flex flex-col gap-0.5">
           <span className="text-[11px] text-muted-foreground">Bundle, one day{percent > 0 ? ` (${percent}% off)` : ""}</span>
-          <span className="font-serif text-lg text-primary">{formatMoney(percent > 0 ? discountedMoney : subtotalMoney)}</span>
+          <span className="font-serif text-lg text-primary">{formatMoney(totalMoney)}</span>
+          {repaintText ? <span className="text-[11px] text-muted-foreground">{repaintText}</span> : null}
         </div>
         <Button size="lg" variant="outline" onClick={() => handleAdd("send")} disabled={lines.length === 0 || actions.saving}>
           Send
