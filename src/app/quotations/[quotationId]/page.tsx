@@ -13,7 +13,7 @@ import { BackButton } from "@/components/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandedLoader } from "@/components/branded-loader";
 import { Textarea } from "@/components/ui/textarea";
 import { useRequireAccount } from "@/features/auth";
 import {
@@ -54,14 +54,7 @@ export default function QuotationPage({ params }: { params: Promise<{ quotationI
 
   if (!account) return null;
 
-  if (query.isPending) {
-    return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 py-10 page-x">
-        <Skeleton className="h-10 w-72" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+  if (query.isPending) return <BrandedLoader />;
 
   if (query.isError) {
     const missing = query.error instanceof ApiError && query.error.status === 404;

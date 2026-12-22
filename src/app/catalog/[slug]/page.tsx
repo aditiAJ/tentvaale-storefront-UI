@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NumberStepper } from "@/components/number-stepper";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandedLoader } from "@/components/branded-loader";
 import { ProductThumb } from "@/components/product-thumb";
 import { HoverImageGallery } from "@/components/hover-image-gallery";
 import { RentalTerms } from "@/components/rental-terms";
@@ -58,23 +58,6 @@ function sizeOf(p: ProductDetail): string | undefined {
   return parts.length > 0 ? `${parts.join(" × ")}${d.unit ? ` ${d.unit.toLowerCase()}` : ""}` : undefined;
 }
 
-function ProductSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-6xl py-6 md:py-8 page-x">
-      <Skeleton className="mb-6 h-4 w-64" />
-      <div className="grid gap-6 md:grid-cols-[55%_45%] md:gap-8">
-        <Skeleton className="h-[320px] rounded-2xl md:h-[560px]" />
-        <div className="flex flex-col gap-4 rounded-2xl bg-card p-6 ring-1 ring-foreground/8">
-          <Skeleton className="h-8 w-3/4" />
-          <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const router = useRouter();
@@ -98,7 +81,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const [activeImage, setActiveImage] = useState(0);
   const [showCreatePlan, setShowCreatePlan] = useState(false);
 
-  if (query.isPending) return <ProductSkeleton />;
+  if (query.isPending) return <BrandedLoader />;
 
   if (!product) {
     const missing = query.error instanceof ApiError && query.error.status === 404;

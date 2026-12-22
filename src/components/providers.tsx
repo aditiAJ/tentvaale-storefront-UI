@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { MockStoreProvider } from "@/mock-data/store";
 import { SessionProvider } from "@/features/auth/session";
+import { LoadingQuotesProvider } from "@/features/loading-quotes/provider";
 import { EASE, DUR } from "@/components/motion";
 import { ApiError, NETWORK_ERROR_STATUS } from "@/services/api-client";
 
@@ -36,7 +37,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <QueryClientProvider client={queryClient}>
           <MockStoreProvider>
             <SessionProvider>
-              {children}
+              <LoadingQuotesProvider>{children}</LoadingQuotesProvider>
               <Toaster />
             </SessionProvider>
           </MockStoreProvider>

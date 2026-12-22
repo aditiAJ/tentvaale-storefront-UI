@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandedLoader } from "@/components/branded-loader";
 import { ProductThumb } from "@/components/product-thumb";
 import { HoverImageGallery } from "@/components/hover-image-gallery";
 import { cn } from "@/lib/utils";
@@ -44,20 +44,6 @@ interface BundleLine {
 // Flowstep screens 11 (desktop) / 12 (mobile).
 // Each included item can be swapped for one of the alternatives the vendor allows for it (and only
 // those). Anything else is edited in the plan afterwards, where a bundle is just its items.
-
-function BundleSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-7xl py-6 md:py-8 page-x">
-      <Skeleton className="mb-6 h-4 w-56" />
-      <Skeleton className="h-72 w-full rounded-2xl md:h-[420px]" />
-      <div className="mt-7 flex flex-col gap-3">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-9 w-1/2" />
-        <Skeleton className="h-6 w-1/3" />
-      </div>
-    </div>
-  );
-}
 
 /** The bundle's photos, with its video (if any) as the last tile; it plays only when pressed. */
 function BundleGallery({ bundle }: { bundle: BundleDetail }) {
@@ -119,7 +105,7 @@ export default function BundlePage({ params }: { params: Promise<{ slug: string 
   const others = useBundles();
   const bundle = query.data;
 
-  if (query.isPending) return <BundleSkeleton />;
+  if (query.isPending) return <BrandedLoader />;
 
   if (!bundle) {
     const missing = query.error instanceof ApiError && query.error.status === 404;

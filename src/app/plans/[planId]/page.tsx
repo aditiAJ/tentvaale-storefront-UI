@@ -1,6 +1,7 @@
 "use client";
 
 import { FadeImg } from "@/components/fade-img";
+import { BrandedLoader } from "@/components/branded-loader";
 import { VenueField } from "@/features/venues";
 import { use, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -156,7 +157,7 @@ export default function PlanDetailPage({ params }: { params: Promise<{ planId: s
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   if (!account) return null;
-  if (query.isPending) return <PlanSkeleton />;
+  if (query.isPending) return <BrandedLoader />;
   if (!plan) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return (
@@ -1993,15 +1994,3 @@ function daysToGo(isoDate?: string): string | null {
   return `${days} days to go`;
 }
 
-function PlanSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-7xl pt-6 pb-28 md:pb-12 page-x" aria-busy="true">
-      <div className="shimmer h-4 w-24 rounded bg-muted/70" />
-      <div className="shimmer mt-3 h-44 rounded-2xl bg-muted/70" />
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="shimmer h-96 rounded-2xl bg-muted/70" />
-        <div className="shimmer h-72 rounded-2xl bg-muted/70" />
-      </div>
-    </div>
-  );
-}

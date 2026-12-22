@@ -4,7 +4,7 @@ import { use } from "react";
 import { BackButton } from "@/components/back-button";
 import { ProductThumb } from "@/components/product-thumb";
 import { useRequireAccount } from "@/features/auth";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandedLoader } from "@/components/branded-loader";
 import { SubmitQuoteButton } from "@/features/plans/components/SubmitQuoteButton";
 import { useBoard } from "@/features/plans/hooks";
 import { getProductUsage, needsSharingDecision, requiredQuantity } from "@/features/plans/inventory-sharing";
@@ -29,7 +29,7 @@ export default function PlanSummaryPage({ params }: { params: Promise<{ planId: 
   const { board: plan, query } = useBoard(planId);
 
   if (!account) return null;
-  if (query.isPending) return <Skeleton className="mx-auto mt-10 h-64 w-full max-w-4xl" />;
+  if (query.isPending) return <BrandedLoader />;
   if (!plan) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 py-10 page-x">

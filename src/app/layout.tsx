@@ -1,37 +1,40 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Playfair_Display, Manrope, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
 import { SiteChrome } from "@/layouts/site-chrome";
 import "./globals.css";
 
-const geistSans = Geist({
+// The fonts are files inside the project (src/app/fonts, latin subset, SIL Open Font License) and not downloaded from
+// Google while the app compiles: with next/font/google, a failed download made `next dev` / `next build` stop with
+// "Can't resolve '@vercel/turbopack-next/internal/font/google/font'". The CSS variable names are unchanged, so nothing
+// that uses them has to change.
+const geistSans = localFont({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  src: [{ path: "./fonts/geist-latin.woff2", weight: "100 900", style: "normal" }],
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  src: [{ path: "./fonts/geist-mono-latin.woff2", weight: "100 900", style: "normal" }],
+  adjustFontFallback: false,
 });
 
 // Tentvaale brand type system (src/styles/tentvaale-tokens.css) — Playfair Display
 // for headlines/money, Manrope for UI/labels/buttons, Inter for body copy.
-const playfairDisplay = Playfair_Display({
+const playfairDisplay = localFont({
   variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  src: [{ path: "./fonts/playfair-display-latin.woff2", weight: "400 500", style: "normal" }],
+  adjustFontFallback: "Times New Roman",
 });
 
-const manrope = Manrope({
+const manrope = localFont({
   variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  src: [{ path: "./fonts/manrope-latin.woff2", weight: "500 700", style: "normal" }],
 });
 
-const interBrand = Inter({
+const interBrand = localFont({
   variable: "--font-inter-brand",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  src: [{ path: "./fonts/inter-latin.woff2", weight: "400 500", style: "normal" }],
 });
 
 export const metadata: Metadata = {

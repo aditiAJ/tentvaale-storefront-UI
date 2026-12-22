@@ -80,7 +80,12 @@ export function MockStoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Storage blocked or full: the wishlist and address book just are not kept for the next visit, as loadState
+      // above already copes with on the way in. This must never take the page down.
+    }
   }, [state, hydrated]);
 
   const currentAccount = state.accounts.find((a) => a.id === state.currentAccountId) ?? null;

@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, ChevronRight, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandedLoader } from "@/components/branded-loader";
 import { ApiError } from "@/services/api-client";
 import { cn } from "@/lib/utils";
 import { useRequireAccount, useSession } from "@/features/auth";
@@ -42,15 +42,7 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
   const productById = useMemo(() => new Map((plan?.products ?? []).map((p) => [p.id, p])), [plan]);
 
   if (!account) return null;
-  if (query.isPending) {
-    return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-10 page-x">
-        <Skeleton className="h-10 w-80" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
+  if (query.isPending) return <BrandedLoader />;
   if (!plan) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 py-24 text-center page-x">

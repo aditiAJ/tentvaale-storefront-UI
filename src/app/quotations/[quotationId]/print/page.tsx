@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Download, Loader2, Printer } from "lucide-react";
+import { BrandedLoader } from "@/components/branded-loader";
 import { BackButton } from "@/components/back-button";
 import { useRequireAccount, useSession } from "@/features/auth";
 import { useQuotation } from "@/features/quotations";
@@ -63,7 +64,7 @@ export default function QuotationPrintPage({ params }: { params: Promise<{ quota
   }, [ready, quotation, account, theme, key]);
 
   if (!signedIn || !account) return null;
-  if (query.isPending) return <div className="mx-auto w-full max-w-4xl py-10 page-x">Loading…</div>;
+  if (query.isPending) return <BrandedLoader />;
   if (!quotation || !printable) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 py-10 page-x">

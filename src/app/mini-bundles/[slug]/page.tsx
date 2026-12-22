@@ -19,7 +19,7 @@ import { BackButton } from "@/components/back-button";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BrandedLoader } from "@/components/branded-loader";
 import { ProductThumb } from "@/components/product-thumb";
 import { HoverImageGallery } from "@/components/hover-image-gallery";
 import { ApiError } from "@/services/api-client";
@@ -33,21 +33,7 @@ export default function MiniBundlePage({ params }: { params: Promise<{ slug: str
   const { slug } = use(params);
   const query = useMiniBundle(slug);
 
-  if (query.isPending) {
-    return (
-      <div className="mx-auto w-full max-w-6xl py-6 md:py-8 page-x">
-        <Skeleton className="mb-6 h-4 w-56" />
-        <div className="grid gap-6 md:grid-cols-[55fr_45fr] md:gap-8">
-          <Skeleton className="h-[320px] rounded-2xl md:h-[520px]" />
-          <div className="flex flex-col gap-3">
-            <Skeleton className="h-9 w-2/3" />
-            <Skeleton className="h-6 w-1/3" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (query.isPending) return <BrandedLoader />;
 
   if (!query.data) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
