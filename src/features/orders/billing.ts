@@ -62,10 +62,21 @@ export interface DocumentBody {
   lines?: { description: string; remark?: string; quantity: number; unit?: string; contents?: string; rateType?: string | null; days: number; amount: number }[];
   itemsTotal?: number;
   discounts?: number;
-  /** Repaint charges: their own figure, with no GST. */
+  /** Repaint charges: their own figure. GST is charged on them unless `tax.chargesTaxed` is false. */
   repaintCharges?: number;
+  /** Delivery, transportation and installation together. */
   delivery?: number;
-  tax?: { rate: number; taxableAmount: number; cgst: number; sgst: number; igst: number; intraState: boolean };
+  tax?: {
+    rate: number;
+    taxableAmount: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+    intraState: boolean;
+    /** GST was charged on the repaint and delivery too; false on an order made before that. */
+    chargesTaxed?: boolean;
+    taxableCharges?: number;
+  };
   total?: number;
   securityDeposit?: number;
   creditNotesApplied?: number;

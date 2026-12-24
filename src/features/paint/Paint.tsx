@@ -6,7 +6,7 @@ import type { LinePaint, PaintChoice, PaintOptions } from "./types";
 
 /** The words a customer is told wherever a repaint charge appears. */
 export function repaintMessage(rate: number): string {
-  return `Repaint charge may apply: ${formatRupees(rate)} per unit, only for units we need to repaint. Confirmed on your quotation.`;
+  return `Repaint charge may apply: ${formatRupees(rate)} per unit plus GST, only for units we need to repaint. Confirmed on your quotation.`;
 }
 
 /** Units of a colour that must be repainted for this many, and what that costs. */
@@ -130,7 +130,7 @@ export function ColourPicker({
                 {need.ready} available in {chosen.name}, {need.toPaint} need{need.toPaint === 1 ? "s" : ""} repainting.
               </p>
               <p className="text-muted-foreground tabular-nums">
-                {need.toPaint} × {formatRupees(chosen.repaintRate)} = <strong className="font-medium text-primary">{formatRupees(need.charge)} extra</strong>
+                {need.toPaint} × {formatRupees(chosen.repaintRate)} = <strong className="font-medium text-primary">{formatRupees(need.charge)} extra</strong>, plus GST
               </p>
             </>
           )}

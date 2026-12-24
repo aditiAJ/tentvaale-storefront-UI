@@ -121,12 +121,14 @@ export default function DocumentPage({ params }: { params: Promise<{ orderId: st
         {b.total != null && (
           <dl className="ml-auto flex w-72 flex-col gap-1">
             {b.discounts ? <Line label="Discounts" value={`− ${inr(b.discounts)}`} /> : null}
-            {b.tax && <Line label="Taxable amount" value={inr(b.tax.taxableAmount)} />}
+            {b.tax?.chargesTaxed && b.repaintCharges ? <Line label="Repaint charges" value={inr(b.repaintCharges)} /> : null}
+            {b.tax?.chargesTaxed && b.delivery ? <Line label="Delivery, transportation & installation" value={inr(b.delivery)} /> : null}
+            {b.tax && <Line label="Taxable amount" value={inr(b.tax.taxableAmount + (b.tax.taxableCharges ?? 0))} />}
             {b.tax && b.tax.intraState && <Line label={`CGST (${b.tax.rate / 2}%)`} value={inr(b.tax.cgst)} />}
             {b.tax && b.tax.intraState && <Line label={`SGST (${b.tax.rate / 2}%)`} value={inr(b.tax.sgst)} />}
             {b.tax && !b.tax.intraState && <Line label={`IGST (${b.tax.rate}%)`} value={inr(b.tax.igst)} />}
-            {b.repaintCharges ? <Line label="Repaint charges (no GST)" value={inr(b.repaintCharges)} /> : null}
-            {b.delivery ? <Line label="Delivery" value={inr(b.delivery)} /> : null}
+            {!b.tax?.chargesTaxed && b.repaintCharges ? <Line label="Repaint charges (no GST)" value={inr(b.repaintCharges)} /> : null}
+            {!b.tax?.chargesTaxed && b.delivery ? <Line label="Delivery" value={inr(b.delivery)} /> : null}
             <Line label="Total" value={inr(b.total)} strong />
             {b.creditNotesApplied ? <Line label="Credit applied" value={`− ${inr(b.creditNotesApplied)}`} /> : null}
             {b.rentalReceived != null && <Line label="Received" value={`− ${inr(b.rentalReceived)}`} />}

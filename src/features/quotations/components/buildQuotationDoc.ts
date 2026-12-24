@@ -119,7 +119,9 @@ export async function buildQuotationDoc(
     discountLabel: q.discountPercent != null ? `Discount (${q.discountPercent}%)` : "Discount",
     repaint: q.repaintAmount ? amount(q.repaintAmount) : 0,
     roundOff: q.roundOffAmount ? amount(q.roundOffAmount) : 0,
-    taxable: tax ? amount(tax.taxableAmount) : null,
+    // Everything GST was charged on: the items after discounts and, on a quotation made under the current rule, the charges.
+    taxable: tax ? amount(tax.taxableAmount) + amount(tax.taxableCharges) : null,
+    chargesTaxed: Boolean(tax?.chargesTaxed),
     taxes: !tax
       ? []
       : tax.intraState

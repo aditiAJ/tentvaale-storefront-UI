@@ -53,10 +53,17 @@ export interface QuotationLine {
 }
 
 /** One discount line per bundle: its percentage off what its items add up to. */
-/** GST on the items after discounts: CGST + SGST in the vendor's state, IGST elsewhere. Delivery and the deposit are not taxed. */
+/**
+ * GST: CGST + SGST in the vendor's state, IGST elsewhere. It is charged on the items after discounts (`taxableAmount`) and, on a
+ * quotation made under the current rule, also on the repaint, delivery, transportation and installation charges
+ * (`taxableCharges`). The deposit is never taxed.
+ */
 export interface QuotationTax {
   rate: number | null;
   taxableAmount: Money;
+  /** False on a quotation made before GST applied to those charges; they then came after the tax. */
+  chargesTaxed?: boolean;
+  taxableCharges?: Money;
   cgst: Money;
   sgst: Money;
   igst: Money;
@@ -140,7 +147,7 @@ export interface CustomerQuotation {
   totalAmount?: Money;
   securityDeposit?: Money;
   lines: QuotationLine[];
-  /** Repaint charges together; no GST, so not part of the taxable amount. */
+  /** Repaint charges together; GST is charged on them (not on a quotation made before that). */
   repaintAmount?: Money;
   /** What made the total a whole rupee, already inside it; may be negative. */
   roundOffAmount?: Money;

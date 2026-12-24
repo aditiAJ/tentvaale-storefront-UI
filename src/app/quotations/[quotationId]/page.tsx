@@ -364,7 +364,7 @@ function Totals({
   depositWaiver,
   policies,
 }: {
-  /** Repaint charges together: on top of the items, never discounted, no GST. */
+  /** Repaint charges together: on top of the items and never discounted. GST is charged on them, except on an older quotation. */
   repaint?: Money;
   /** What made the total a whole rupee; may be negative. */
   roundOff?: Money;
@@ -383,6 +383,7 @@ function Totals({
   policies?: PolicyRef[];
 }) {
   const heldDeposit = deposit && deposit.amount > 0 && !depositWaiver?.waived ? deposit : null;
+  const taxed = Boolean(tax?.chargesTaxed);
   const row = (label: string, value?: Money, negative = false, key = label) => (
     <div key={key} className="flex items-baseline justify-between gap-3 text-sm">
       <span className="text-muted-foreground">{label}</span>
@@ -392,6 +393,14 @@ function Totals({
       </span>
     </div>
   );
+  const charges = (
+    <>
+      {repaint && repaint.amount > 0 && row(taxed ? "Repaint charges" : "Repaint charges (no GST)", repaint)}
+      {delivery && delivery.amount > 0 && row("Delivery", delivery)}
+      {transportation && transportation.amount > 0 && row("Transportation", transportation)}
+      {installation && installation.amount > 0 && row("Installation", installation)}
+    </>
+  );
   return (
     <>
       <h2 className="font-serif text-2xl text-foreground">Your quotation</h2>
@@ -399,11 +408,11 @@ function Totals({
       {/* The same bundle added twice gives two rows with the same label, so the key adds the position. */}
       {(bundleDiscounts ?? []).map((bundle, i) => row(`${bundle.name} (${bundle.percent}% off)`, bundle.amount, true, `${bundle.name}-${i}`))}
       {discount && discount.amount > 0 && row(discountPercent != null ? `Discount (${discountPercent}%)` : "Discount", discount, true)}
+      {/* GST is charged on the repaint, delivery, transportation and installation too, so they come before the taxable
+          amount. A quotation made before that has them after the tax. */}
+      {tax?.chargesTaxed ? charges : null}
       {taxLines(tax).map((line) => row(line.label, line.value))}
-      {repaint && repaint.amount > 0 && row("Repaint charges (no GST)", repaint)}
-      {delivery && delivery.amount > 0 && row("Delivery", delivery)}
-      {transportation && transportation.amount > 0 && row("Transportation", transportation)}
-      {installation && installation.amount > 0 && row("Installation", installation)}
+      {tax?.chargesTaxed ? null : charges}
       {heldDeposit && row("Security deposit (refundable)", deposit)}
       {roundOff && roundOff.amount !== 0 && (
         <div className="flex items-baseline justify-between gap-3 text-sm">

@@ -114,7 +114,7 @@ function OrderView({ order, justPlaced }: { order: Order; justPlaced: boolean })
             <Row label="Balance owed" value={formatMoney(order.balanceOwed)} />
             {(order.repaintCredited?.amount ?? 0) > 0 && (
               <p className="text-xs leading-5 text-primary">
-                We have credited you {formatMoney(order.repaintCredited)} of repaint charges.
+                We have credited you {formatMoney(order.repaintCredited)} for repaint charges, GST included.
               </p>
             )}
             <p className="text-xs leading-5 text-muted-foreground">

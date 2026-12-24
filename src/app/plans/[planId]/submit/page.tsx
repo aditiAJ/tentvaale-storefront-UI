@@ -275,13 +275,13 @@ export default function SubmitForQuotationPage({ params }: { params: Promise<{ p
       </section>
 
       <div className="flex flex-col gap-2 border-t border-border pt-6 sm:flex-row sm:items-end sm:justify-between">
-        <p className="text-sm text-muted-foreground">An estimate at today&apos;s rates for all rental days; final pricing is confirmed in your quotation.</p>
+        <p className="text-sm text-muted-foreground">An estimate at today&apos;s rates for all rental days, before GST; final pricing, with GST, is confirmed in your quotation.</p>
         <p className="font-serif text-2xl text-primary sm:text-3xl">Estimated Total: {formatRupees(total)}</p>
       </div>
 
       {repaint > 0 && (
         <p className="-mt-3 text-sm text-muted-foreground sm:text-right">
-          Includes {formatRupees(repaint)} in repaint charges, waived for units already in your chosen colour on the event day.
+          Includes {formatRupees(repaint)} in repaint charges, before GST, waived for units already in your chosen colour on the event day.
         </p>
       )}
 
