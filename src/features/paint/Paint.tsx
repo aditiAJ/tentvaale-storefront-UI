@@ -38,6 +38,12 @@ export function setRepaint(rows: { productId: number; paint?: PaintOptions | nul
   return { units, charge };
 }
 
+/** The picture of the colour chosen for an item, when the colour has one; else nothing, and the product's shows. */
+export function colourImage(paint: PaintOptions | null | undefined, colourId: number | null | undefined): string | undefined {
+  const choice = paint?.colours.find((c) => c.colourId === colourId);
+  return choice?.imageUrl || choice?.thumbnailUrl || undefined;
+}
+
 export function ColourDot({ hex, className }: { hex?: string | null; className?: string }) {
   // No swatch chosen for this colour: nothing is drawn, its name says it.
   return hex ? (
@@ -53,10 +59,13 @@ export function ColourPicker({
   quantity,
   missing,
   compact,
+  fixed,
 }: {
   paint: PaintOptions;
   value: number | undefined;
-  onChange: (colourId: number) => void;
+  onChange?: (colourId: number) => void;
+  /** The colour is not the customer's to change, as on an item of a bundle: only that colour is shown. */
+  fixed?: boolean;
   /** How many are wanted: says how many are that colour already and what repainting the rest costs. */
   quantity: number;
   /** Set once the customer tried to go on without choosing. */
@@ -69,11 +78,13 @@ export function ColourPicker({
   const need = chosen ? repaintFor(chosen, quantity) : null;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className={cn("text-sm text-muted-foreground", compact && "text-xs")}>
-        Colour{chosen ? <span className="text-foreground">: {chosen.name}</span> : null}
-      </span>
+      {fixed ? null : (
+        <span className={cn("text-sm text-muted-foreground", compact && "text-xs")}>
+          Colour{chosen ? <span className="text-foreground">: {chosen.name}</span> : null}
+        </span>
+      )}
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colour">
-        {paint.colours.map((c) => {
+        {(fixed ? paint.colours.filter((c) => c.colourId === value) : paint.colours).map((c) => {
           const on = c.colourId === value;
           return (
             <button
@@ -81,16 +92,23 @@ export function ColourPicker({
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => onChange(c.colourId)}
+              onClick={() => onChange?.(c.colourId)}
+              disabled={fixed}
               className={cn(
                 "press flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors duration-200",
                 compact && "px-2 py-1 text-xs",
+                fixed && "cursor-default",
                 on ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground/80 hover:border-primary/50",
               )}
             >
-              <ColourDot hex={c.hex} />
+              {c.thumbnailUrl || c.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a tiny swatch from our own storage
+                <img src={(c.thumbnailUrl || c.imageUrl) as string} alt="" className="size-5 shrink-0 rounded-full object-cover ring-1 ring-foreground/25" />
+              ) : (
+                <ColourDot hex={c.hex} />
+              )}
               {c.name}
-              <span className="text-xs text-muted-foreground tabular-nums">{c.units}</span>
+              {fixed ? null : <span className="text-xs text-muted-foreground tabular-nums">{c.units}</span>}
             </button>
           );
         })}

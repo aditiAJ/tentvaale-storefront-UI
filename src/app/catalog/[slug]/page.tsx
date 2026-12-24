@@ -28,7 +28,7 @@ import { ProductRail } from "@/features/catalog/components/ProductRail";
 import { planProductId, registerDetail } from "@/features/catalog/plan-bridge";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addItem as apiAddItem } from "@/features/plans/api";
-import { ColourPicker } from "@/features/paint/Paint";
+import { ColourPicker, colourImage } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import type { ProductCard, ProductDetail } from "@/features/catalog/types";
@@ -111,9 +111,13 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const variant = options.find((v) => v.id === variantId) ?? standard ?? options[0];
   // A variant with its own picture shows only that picture (Gold shows the gold one, not Standard's or Silver's); one without
   // keeps the product's photos.
+  // A repaint colour with its own picture shows that picture first, then the product's.
+  const colourPicture = colourImage(product.paint, colourId);
   const gallery = variant?.imageUrl
     ? [{ type: "IMAGE", url: variant.imageUrl, altText: `${product.name}, ${variant.name}` }]
-    : images;
+    : colourPicture
+      ? [{ type: "IMAGE", url: colourPicture, altText: `${product.name}, ${product.paint?.colours.find((c) => c.colourId === colourId)?.name}` }]
+      : images;
   const showVideo = video !== undefined && activeImage >= gallery.length;
   const rate = variant?.dailyRate ?? product.dailyRate;
   const stock = variant?.maxOrderable ?? product.maxOrderable;
@@ -322,7 +326,10 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
           {product.paint ? (
             <div className="border-t border-border pt-4">
-              <ColourPicker paint={product.paint} value={colourId} onChange={setColourId} quantity={amount} missing={colourMissing} />
+              <ColourPicker paint={product.paint} value={colourId} onChange={(id) => {
+                  setColourId(id);
+                  setActiveImage(0);
+                }} quantity={amount} missing={colourMissing} />
             </div>
           ) : null}
 

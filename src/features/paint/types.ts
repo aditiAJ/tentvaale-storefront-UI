@@ -8,6 +8,9 @@ export interface PaintChoice {
   repaintRate: number;
   /** How many of the product are this colour now; the rest of an order is repainted. */
   units: number;
+  /** The colour's own picture, shown in place of the product's when it is chosen. */
+  imageUrl?: string | null;
+  thumbnailUrl?: string | null;
 }
 
 export interface PaintOptions {

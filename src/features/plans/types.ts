@@ -264,6 +264,8 @@ export interface SetColourInput {
   itemId?: number;
   productId?: number;
   variantId?: number;
+  /** A mini bundle may hold one product in several colours: the colour its line has in the set names the line. */
+  setColourId?: number;
   colourId: number;
 }
 

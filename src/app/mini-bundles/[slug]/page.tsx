@@ -11,7 +11,7 @@ import { useMockStore } from "@/mock-data/store";
 import { formatEventDate, formatEventDateRange } from "@/mock-data/seed";
 import { usePlanActions } from "@/features/plans/hooks";
 import { addMiniBundle as apiAddMiniBundle } from "@/features/plans/api";
-import { ColourPicker, setRepaint } from "@/features/paint/Paint";
+import { ColourPicker, colourImage, setRepaint } from "@/features/paint/Paint";
 import { PlanTargetFields, usePlanTarget } from "@/features/plans/target";
 import { CreatePlanDialog } from "@/features/plans/components/CreatePlanDialog";
 import { maxSetsOf } from "@/features/plans/sets";
@@ -61,7 +61,6 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
   // Item index -> index into that item's alternatives; absent means the included one.
   const [swaps, setSwaps] = useState<Record<number, number | undefined>>({});
   // Item index -> the colour chosen for a repaint item; absent means the set's own colour.
-  const [colours, setColours] = useState<Record<number, number | undefined>>({});
 
   // Which combination is picked; null is the full set, as is one that has gone since the page loaded.
   const [combinationId, setCombinationId] = useState<number | null>(null);
@@ -103,14 +102,9 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
     set.items.map((item, i) => ({
       productId: item.productId,
       paint: included(i) && !chosen[i] ? item.paint : null,
-      colourId: colours[i] ?? item.colourId,
+      colourId: item.colourId,
       quantity: item.quantity * asked,
     })),
-  );
-  const chosenColours = set.items.flatMap((item, i) =>
-    included(i) && !chosen[i] && colours[i] !== undefined
-      ? [{ productId: item.productId, variantId: item.variantId, colourId: colours[i]! }]
-      : [],
   );
   const chosenSwaps = set.items.flatMap((item, i) => {
     const option = chosen[i];
@@ -150,7 +144,6 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
       rentalEnd,
       swaps: chosenSwaps,
       combinationId: combination?.id,
-      colours: chosenColours,
     });
     if (!saved) return;
     toast.success(`Added ${setsText(asked)} to ${saved.name}.`, {
@@ -316,10 +309,10 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
               const option = chosen[i];
               const name = option?.name ?? item.name;
               return (
-                <li key={`${item.productId}-${item.variantId ?? 0}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+                <li key={`${item.productId}-${item.variantId ?? 0}-${item.colourId ?? 0}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
                   <ProductThumb
-                    key={`${option?.productId ?? item.productId}-${option?.variantId ?? 0}`}
-                    imageUrl={option ? option.imageUrl : item.imageUrl}
+                    key={`${option?.productId ?? item.productId}-${option?.variantId ?? 0}-${item.colourId ?? 0}`}
+                    imageUrl={option ? option.imageUrl : (colourImage(item.paint, item.colourId) ?? item.imageUrl)}
                     alt={name}
                     className="size-11 shrink-0 rounded-md border border-primary/25"
                   />
@@ -333,8 +326,8 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                     <div className="w-full">
                       <ColourPicker
                         paint={item.paint}
-                        value={colours[i] ?? item.colourId ?? undefined}
-                        onChange={(colourId) => setColours((c) => ({ ...c, [i]: colourId }))}
+                        value={item.colourId ?? undefined}
+                        fixed
                         quantity={item.quantity * asked}
                         compact
                       />
@@ -370,7 +363,7 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
             <h2 className="text-sm font-semibold text-foreground">Choose any individual product</h2>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {set.items.map((item) => (
-                <li key={`${item.productId}-${item.variantId ?? 0}`}>
+                <li key={`${item.productId}-${item.variantId ?? 0}-${item.colourId ?? 0}`}>
                   <Link
                     href={`/catalog/${item.slug}`}
                     className="flex h-full flex-col items-center gap-1.5 rounded-lg border border-border bg-card p-2 text-center transition-colors hover:border-primary/60"
@@ -438,7 +431,6 @@ function MiniBundleView({ set }: { set: MiniBundleDetail }) {
                 rentalEnd: newPlan.eventEndDate,
                 swaps: chosenSwaps,
                 combinationId: combination?.id,
-                colours: chosenColours,
               });
               toast.success(`Created "${newPlan.name}" and added ${setsText(asked)}.`);
               router.push(`/plans/${newPlan.id}`);
